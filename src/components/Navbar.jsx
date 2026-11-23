@@ -62,8 +62,8 @@ export default function Navbar({
             <span className="text-slate-600">|</span>
             <span className="text-slate-400">Plant Cikarang • Manufacturing Maintenance</span>
             <span className="text-slate-600">|</span>
-            <span className="text-slate-300 font-mono text-[10px] bg-slate-800 px-2 py-0.5 rounded">
-              Forward Chaining Engine
+            <span className="text-slate-300 font-mono text-[10px] bg-slate-800 px-2 py-0.5 rounded border border-slate-700">
+              Forward Chaining & Certainty Factor Engine
             </span>
           </div>
 

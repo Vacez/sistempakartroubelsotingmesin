@@ -102,10 +102,14 @@ INSERT INTO `tb_gejala` (`id`, `kode`, `nama`, `mesin_id`, `mesin_nama`, `katego
 ('17', 'G17', 'Angka tekanan bagian belakang melebihi batas (di atas standar 418)', 'M03', 'Mesin Press 3 in 1', 'Pneumatik'),
 ('18', 'G18', 'Kamera sensor tidak dapat membaca barcode pada baterai', 'M05', 'Mesin Control Coldpress Pressure', 'Vision Sensor'),
 ('19', 'G19', 'Bagian press dingin tidak mau turun saat siklus dimulai', 'M05', 'Mesin Control Coldpress Pressure', 'Aktuator'),
-('20', 'G20', 'Alarm gangguan muncul berulang secara berkala (setiap ~4 jam kerja)', 'M05', 'Mesin Control Coldpress Pressure', 'Sistem');
+('20', 'G20', 'Alarm gangguan muncul berulang secara berkala (setiap ~4 jam kerja)', 'M05', 'Mesin Control Coldpress Pressure', 'Sistem'),
+('21', 'G21', 'Suhu pemanas nozzle lem tidak mencapai target setpoint', 'M02', 'Mesin AGM', 'Termal'),
+('22', 'G22', 'Ruang chamber uji lambat mencapai tingkat kevakuman standar', 'M04', 'Mesin AirTightness', 'Pneumatik'),
+('23', 'G23', 'Silinder pneumatik press lambat kembali ke posisi atas', 'M03', 'Mesin Press 3 in 1', 'Aktuator'),
+('24', 'G24', 'Lampu indikator safety door interlock berkedip merah', 'M05', 'Mesin Control Coldpress Pressure', 'Safety');
 
 -- ----------------------------------------------------------------------------
--- 4. TABEL KERUSAKAN & SOLUSI (K01 - K10)
+-- 4. TABEL KERUSAKAN & SOLUSI (K01 - K14)
 -- ----------------------------------------------------------------------------
 CREATE TABLE `tb_kerusakan` (
   `id` VARCHAR(20) NOT NULL,
@@ -130,10 +134,14 @@ INSERT INTO `tb_kerusakan` (`id`, `kode`, `nama`, `tingkat`, `kategori`, `penang
 ('7', 'K07', 'Conveyor Jammed Ringan (Mesin AGM)', 'Ringan', 'Operasional Ringan', 'Operator', 'Lakukan prosedur reset pada komputer kontrol mesin: tekan tombol STOP -> tekan RESET -> tekan RUN untuk melanjutkan operasi normal.', 'Bisa langsung ditangani operator tanpa menunggu teknisi. Ikuti menu panel kontrol AGM: Stop -> Reset -> Run.', 'Periksa ketegangan belt conveyor saat waktu maintenance mingguan.'),
 ('8', 'K08', 'Parameter Dispenser Lem Tidak Presisi / Nozzle Meluber', 'Parah', 'Kalibrasi Presisi', 'Teknisi', 'Lakukan kalibrasi ulang koordinat dispensing lem dan periksa pengaturan tekanan jarum nozzle pada komputer kontrol mesin AGM.', 'Segera tekan stop dan panggil teknisi. Jangan mengubah parameter koordinat program dispenser lem sendiri.', 'Lakukan zero-point calibration, uji dispensasi tes dot lem di lembar kalibrasi, bersihkan sisa lem mengering di tip nozzle.'),
 ('9', 'K09', 'Sensor Tekanan Press 3 in 1 Mengalami Overpressure Drift', 'Parah', 'Kalibrasi Tekanan', 'Teknisi', 'Lakukan kalibrasi load cell sensor tekanan dan setting ulang ambang batas limit tekanan mesin (standar 418).', 'Hentikan proses press produk untuk mencegah retak pada kaca/casing smartphone, segera panggil teknisi.', 'Ukur tegangan output load cell, lakukan tare kalibrasi dengan anak timbang referensi, reset nilai limit pada PLC.'),
-('10', 'K10', 'Kamera Barcode Reader Kotor / Silinder Press Dingin Baterai Macet', 'Parah', 'Vision & Aktuator', 'Teknisi', 'Bersihkan lensa kamera vision, setel fokus pencahayaan LED barcode, dan lakukan kalibrasi limit switch silinder pneumatik press baterai.', 'Kondisi berulang setiap ~4 jam menunjukkan gangguan serius. Hentikan lini dan panggil teknisi segera.', 'Lakukan recalibration exposure kamera Cognex/Keyence, lumasi rod silinder press baterai, reset log error PLC.');
+('10', 'K10', 'Kamera Barcode Reader Kotor / Silinder Press Dingin Baterai Macet', 'Parah', 'Vision & Aktuator', 'Teknisi', 'Bersihkan lensa kamera vision, setel fokus pencahayaan LED barcode, dan lakukan kalibrasi limit switch silinder pneumatik press baterai.', 'Kondisi berulang setiap ~4 jam menunjukkan gangguan serius. Hentikan lini dan panggil teknisi segera.', 'Lakukan recalibration exposure kamera Cognex/Keyence, lumasi rod silinder press baterai, reset log error PLC.'),
+('11', 'K11', 'Heater / Pemanas Nozzle Dispenser Lem Putus', 'Sedang', 'Termal', 'Teknisi', 'Ganti elemen cartridge heater pemanas lem 24V dan cek sensor termokopel PT100.', 'Tekan stop jika lem membeku di nozzle, jangan paksakan siklus dispensing.', 'Uji hambatan kumparan heater cartridge dengan ohmmeter, ganti jika putus/open circuit.'),
+('12', 'K12', 'Gasket Seal Ruang Uji AirTightness Aus / Deformasi', 'Sedang', 'Pneumatik & Seal', 'Teknisi', 'Ganti karet seal gasket ruang uji vakum, bersihkan bibir penjepit chamber dengan alkohol isopropil.', 'Periksa apakah ada kotoran atau partikel debu pada karet seal, bersihkan dengan kain lembut.', 'Ganti karet O-ring / seal gasket chamber dengan part resmi Vivo, lakukan uji kalibrasi seal leak-free.'),
+('13', 'K13', 'Solenoid Valve Pneumatik Macet / Spool Aus', 'Parah', 'Pneumatik Aktuator', 'Teknisi', 'Bongkar blok valve solenoid 5/2 arah, bersihkan spool katup dari kotoran oli kompresor, ganti jika seal aus.', 'Segera matikan pasokan udara (shut off valve) jika silinder tertahan dalam posisi menekan casing.', 'Bongkar solenoid valve, bersihkan residu gumming oli dengan solvent kontak elektrik, uji respon switching 24V DC.'),
+('14', 'K14', 'Micro Switch Safety Door Interlock Rusak', 'Sedang', 'Safety Interlock', 'Teknisi', 'Ganti switch sensor pengaman pintu geser coldpress dan periksa jalur wiring kontak darurat ke PLC.', 'Pastikan pintu penutup benar-benar tertutup rapat dan magnet interlock bersih.', 'Ukur tegangan sinyal input interlock door pada modul input digital PLC, ganti micro-switch limit jika kontak aus.');
 
 -- ----------------------------------------------------------------------------
--- 5. TABEL RULE FORWARD CHAINING (R01 - R20)
+-- 5. TABEL RULE FORWARD CHAINING & CERTAINTY FACTOR (R01 - R32)
 -- ----------------------------------------------------------------------------
 CREATE TABLE `tb_rule` (
   `id` VARCHAR(20) NOT NULL,
@@ -150,26 +158,38 @@ CREATE TABLE `tb_rule` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `tb_rule` (`id`, `nama_rule`, `kode_gejala`, `kode_kerusakan`, `bobot`, `kondisi`) VALUES
-('R01', 'Rule 01: Indikasi Power Supply Mati Total', 'G01', 'K01', 1.00, 'IF Mesin tidak menyala sama sekali THEN Power Supply Rusak'),
-('R02', 'Rule 02: Indikasi Lampu Indikator Power Hilang', 'G02', 'K01', 1.00, 'IF Lampu indikator mesin mati THEN Power Supply Rusak'),
-('R03', 'Rule 03: Indikasi Motor Conveyor Macet', 'G03', 'K02', 1.00, 'IF Conveyor / kompayer macet atau berhenti THEN Motor Conveyor Rusak'),
-('R04', 'Rule 04: Indikasi Overheating Motor Conveyor', 'G04', 'K02', 1.00, 'IF Motor penggerak conveyor terasa sangat panas THEN Motor Conveyor Rusak'),
-('R05', 'Rule 05: Indikasi Sensor Gagal Membaca Data', 'G05', 'K03', 1.00, 'IF Sensor pembaca gagal membaca posisi atau parameter THEN Sensor Error'),
-('R06', 'Rule 06: Indikasi Alarm Peringatan Sensor Aktif', 'G06', 'K03', 1.00, 'IF Alarm mesin aktif berbunyi terus menerus THEN Sensor Error'),
-('R07', 'Rule 07: Indikasi Fluktuasi Tekanan Pneumatik', 'G07', 'K04', 1.00, 'IF Tekanan udara tidak stabil atau turun drastis THEN Sistem Pneumatic Bermasalah'),
-('R08', 'Rule 08: Indikasi Suara Kasar Komponen Pneumatik', 'G08', 'K04', 1.00, 'IF Suara mesin terdengar kasar dan berisik THEN Sistem Pneumatic Bermasalah'),
-('R09', 'Rule 09: Indikasi Interupsi Sistem Akibat Panas', 'G09', 'K05', 1.00, 'IF Mesin tiba-tiba berhenti saat sedang beroperasi THEN Overheat Mesin'),
-('R10', 'Rule 10: Indikasi Temperatur Tinggi Modul Mesin', 'G10', 'K05', 1.00, 'IF Suhu bodi atau modul mesin mengalami overheat THEN Overheat Mesin'),
-('R11', 'Rule 11: Gangguan Ringan Jalur Feeder Baut ASM', 'G11', 'K06', 0.90, 'IF Baut macet di jalur keluar (feeder track) THEN Jalur Feeder Baut Tersumbat'),
-('R12', 'Rule 12: Gangguan Posisi Silicone Smartphone ASM', 'G12', 'K06', 0.90, 'IF Silicone smartphone terangkat atau pemasangan tidak rapi THEN Pemasangan Silicone NG'),
-('R13', 'Rule 13: Conveyor Macet Ringan Panel AGM (Stop-Reset-Run)', 'G13', 'K07', 0.85, 'IF Lampu indikator kuning menyala AND Conveyor macet THEN Conveyor Jammed Ringan'),
-('R14', 'Rule 14: Lem Meluber & Offset Dispenser AGM', 'G14', 'K08', 1.00, 'IF Hasil lem meluber ke samping / penyebaran tidak presisi THEN Parameter Dispenser Lem Tidak Presisi'),
-('R15', 'Rule 15: Kebocoran Selang Pneumatik AirTightness', 'G16', 'K04', 1.00, 'IF Terdapat kebocoran suara hembusan pada selang pneumatik THEN Sistem Pneumatic Bermasalah'),
-('R16', 'Rule 16: Indikasi Kerusakan Sensor Pengujian AirTightness', 'G15', 'K03', 0.90, 'IF Hasil uji AirTightness muncul status NG secara terus-menerus THEN Sensor Error'),
-('R17', 'Rule 17: Overpressure Sensor Press 3 in 1 (>418)', 'G17', 'K09', 1.00, 'IF Angka tekanan bagian belakang melebihi batas (>418) THEN Sensor Tekanan Overpressure'),
-('R18', 'Rule 18: Barcode Camera Error Coldpress Battery', 'G18', 'K10', 1.00, 'IF Kamera sensor tidak dapat membaca barcode pada baterai THEN Kamera Barcode / Silinder Rusak'),
-('R19', 'Rule 19: Aktuator Press Tidak Turun Coldpress Battery', 'G19', 'K10', 1.00, 'IF Bagian press dingin tidak mau turun saat siklus dimulai THEN Kamera Barcode / Silinder Rusak'),
-('R20', 'Rule 20: Kerusakan Berulang Siklus 4 Jam Coldpress', 'G20', 'K10', 0.95, 'IF Alarm gangguan muncul berulang secara berkala per 4 jam THEN Kamera Barcode / Silinder Rusak');
+('R01', 'Rule 01: Indikasi Power Supply Mati Total', 'G01', 'K01', 0.85, 'IF Mesin tidak menyala sama sekali THEN Power Supply Rusak'),
+('R02', 'Rule 02: Indikasi Lampu Indikator Power Hilang', 'G02', 'K01', 0.80, 'IF Lampu indikator mesin mati THEN Power Supply Rusak'),
+('R03', 'Rule 03: Indikasi Motor Conveyor Macet', 'G03', 'K02', 0.85, 'IF Conveyor / kompayer macet atau berhenti THEN Motor Conveyor Rusak'),
+('R04', 'Rule 04: Indikasi Overheating Motor Conveyor', 'G04', 'K02', 0.90, 'IF Motor penggerak conveyor terasa sangat panas THEN Motor Conveyor Rusak'),
+('R05', 'Rule 05: Indikasi Sensor Gagal Membaca Data', 'G05', 'K03', 0.80, 'IF Sensor pembaca gagal membaca posisi atau parameter THEN Sensor Error'),
+('R06', 'Rule 06: Indikasi Alarm Peringatan Sensor Aktif', 'G06', 'K03', 0.70, 'IF Alarm mesin aktif berbunyi terus menerus THEN Sensor Error'),
+('R07', 'Rule 07: Indikasi Fluktuasi Tekanan Pneumatik', 'G07', 'K04', 0.85, 'IF Tekanan udara tidak stabil atau turun drastis THEN Sistem Pneumatic Bermasalah'),
+('R08', 'Rule 08: Indikasi Suara Kasar Komponen Pneumatik', 'G08', 'K04', 0.70, 'IF Suara mesin terdengar kasar dan berisik THEN Sistem Pneumatic Bermasalah'),
+('R09', 'Rule 09: Indikasi Interupsi Sistem Akibat Panas', 'G09', 'K05', 0.70, 'IF Mesin tiba-tiba berhenti saat sedang beroperasi THEN Overheat Mesin'),
+('R10', 'Rule 10: Indikasi Temperatur Tinggi Modul Mesin', 'G10', 'K05', 0.90, 'IF Suhu bodi atau modul mesin mengalami overheat THEN Overheat Mesin'),
+('R11', 'Rule 11: Gangguan Ringan Jalur Feeder Baut ASM', 'G11', 'K06', 0.85, 'IF Baut macet di jalur keluar (feeder track) THEN Jalur Feeder Baut Tersumbat'),
+('R12', 'Rule 12: Gangguan Posisi Silicone Smartphone ASM', 'G12', 'K06', 0.80, 'IF Silicone smartphone terangkat atau pemasangan tidak rapi THEN Pemasangan Silicone NG'),
+('R13', 'Rule 13: Conveyor Macet Ringan Panel AGM (Stop-Reset-Run)', 'G13', 'K07', 0.80, 'IF Lampu indikator kuning menyala AND Conveyor macet THEN Conveyor Jammed Ringan'),
+('R14', 'Rule 14: Lem Meluber & Offset Dispenser AGM', 'G14', 'K08', 0.90, 'IF Hasil lem meluber ke samping / penyebaran tidak presisi THEN Parameter Dispenser Lem Tidak Presisi'),
+('R15', 'Rule 15: Kebocoran Selang Pneumatik AirTightness', 'G16', 'K04', 0.90, 'IF Terdapat kebocoran suara hembusan pada selang pneumatik THEN Sistem Pneumatic Bermasalah'),
+('R16', 'Rule 16: Indikasi Kerusakan Sensor Pengujian AirTightness', 'G15', 'K03', 0.65, 'IF Hasil uji AirTightness muncul status NG secara terus-menerus THEN Sensor Error'),
+('R17', 'Rule 17: Overpressure Sensor Press 3 in 1 (>418)', 'G17', 'K09', 0.90, 'IF Angka tekanan bagian belakang melebihi batas (>418) THEN Sensor Tekanan Overpressure'),
+('R18', 'Rule 18: Barcode Camera Error Coldpress Battery', 'G18', 'K10', 0.85, 'IF Kamera sensor tidak dapat membaca barcode pada baterai THEN Kamera Barcode / Silinder Rusak'),
+('R19', 'Rule 19: Aktuator Press Tidak Turun Coldpress Battery', 'G19', 'K10', 0.85, 'IF Bagian press dingin tidak mau turun saat siklus dimulai THEN Kamera Barcode / Silinder Rusak'),
+('R20', 'Rule 20: Kerusakan Berulang Siklus 4 Jam Coldpress', 'G20', 'K10', 0.75, 'IF Alarm gangguan muncul berulang secara berkala per 4 jam THEN Kamera Barcode / Silinder Rusak'),
+('R21', 'Rule 21: Overpressure Alarm Buzzer Press 3 in 1', 'G06', 'K09', 0.70, 'IF Alarm mesin aktif terus menerus THEN Sensor Tekanan Overpressure'),
+('R22', 'Rule 22: Motor Conveyor Macet Ringan AGM', 'G03', 'K07', 0.55, 'IF Conveyor macet ringan THEN Conveyor Jammed Ringan'),
+('R23', 'Rule 23: Lampu Kuning Status Dispensing Lem AGM', 'G13', 'K08', 0.65, 'IF Lampu kuning menyala pada dispensing THEN Parameter Dispenser Lem Tidak Presisi'),
+('R24', 'Rule 24: Mesin Berhenti Mendadak Akibat Power Putus', 'G09', 'K01', 0.60, 'IF Mesin tiba-tiba berhenti saat operasi THEN Power Supply Rusak'),
+('R25', 'Rule 25: Pemanas Nozzle Lem Putus (AGM)', 'G21', 'K11', 0.90, 'IF Suhu pemanas nozzle lem tidak mencapai target setpoint THEN Heater Lem Putus'),
+('R26', 'Rule 26: Lem Mengeras di Nozzle (AGM)', 'G14', 'K11', 0.60, 'IF Hasil lem meluber atau mampet THEN Heater Lem Putus'),
+('R27', 'Rule 27: Chamber Vakum Lambat AirTightness', 'G22', 'K12', 0.85, 'IF Ruang chamber uji lambat mencapai tingkat kevakuman THEN Gasket Seal Aus'),
+('R28', 'Rule 28: Hasil Uji Kebocoran Status NG Berulang', 'G15', 'K12', 0.70, 'IF Hasil uji AirTightness muncul status NG terus menerus THEN Gasket Seal Aus'),
+('R29', 'Rule 29: Silinder Press Lambat Kembali (Press 3 in 1)', 'G23', 'K13', 0.85, 'IF Silinder pneumatik press lambat kembali ke atas THEN Solenoid Valve Macet'),
+('R30', 'Rule 30: Hembusan Udara di Katup Buang Solenoid', 'G07', 'K13', 0.60, 'IF Tekanan udara tidak stabil atau turun drastis THEN Solenoid Valve Macet'),
+('R31', 'Rule 31: Safety Door Interlock Error (Coldpress)', 'G24', 'K14', 0.90, 'IF Lampu indikator safety door interlock berkedip merah THEN Micro Switch Rusak'),
+('R32', 'Rule 32: Siklus Press Dingin Tertahan Safety Door', 'G19', 'K14', 0.70, 'IF Bagian press dingin tidak mau turun saat siklus dimulai THEN Micro Switch Rusak');
 
 -- ----------------------------------------------------------------------------
 -- 6. TABEL RIWAYAT DIAGNOSA

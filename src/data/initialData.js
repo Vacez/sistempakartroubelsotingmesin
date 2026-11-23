@@ -274,6 +274,38 @@ export const INITIAL_GEJALA = [
     mesinId: 'M05',
     mesinNama: 'Mesin Control Coldpress Pressure',
     kategori: 'Sistem'
+  },
+  {
+    id: '21',
+    kode: 'G21',
+    nama: 'Suhu pemanas nozzle lem tidak mencapai target setpoint',
+    mesinId: 'M02',
+    mesinNama: 'Mesin AGM',
+    kategori: 'Termal'
+  },
+  {
+    id: '22',
+    kode: 'G22',
+    nama: 'Ruang chamber uji lambat mencapai tingkat kevakuman standar',
+    mesinId: 'M04',
+    mesinNama: 'Mesin AirTightness',
+    kategori: 'Pneumatik & Vakum'
+  },
+  {
+    id: '23',
+    kode: 'G23',
+    nama: 'Silinder pneumatik press lambat kembali ke posisi atas',
+    mesinId: 'M03',
+    mesinNama: 'Mesin Press 3 in 1',
+    kategori: 'Aktuator'
+  },
+  {
+    id: '24',
+    kode: 'G24',
+    nama: 'Lampu indikator safety door interlock berkedip merah',
+    mesinId: 'M05',
+    mesinNama: 'Mesin Control Coldpress Pressure',
+    kategori: 'Safety Interlock'
   }
 ];
 
@@ -389,17 +421,63 @@ export const INITIAL_KERUSAKAN = [
     solusi: 'Bersihkan lensa kamera vision, setel fokus pencahayaan LED barcode, dan lakukan kalibrasi limit switch silinder pneumatik press baterai.',
     tindakanOperator: 'Kondisi berulang setiap ~4 jam menunjukkan gangguan serius. Hentikan lini dan panggil teknisi segera.',
     rekomendasiTeknisi: 'Lakukan recalibration exposure kamera Cognex/Keyence, lumasi rod silinder press baterai, reset log error PLC.'
+  },
+  {
+    id: '11',
+    kode: 'K11',
+    nama: 'Heater / Pemanas Nozzle Dispenser Lem Putus',
+    tingkat: 'Sedang',
+    kategori: 'Termal',
+    penangananOleh: 'Teknisi',
+    solusi: 'Ganti elemen cartridge heater pemanas lem 24V dan cek sensor termokopel PT100.',
+    tindakanOperator: 'Tekan stop jika lem membeku di nozzle, jangan paksakan siklus dispensing.',
+    rekomendasiTeknisi: 'Uji hambatan kumparan heater cartridge dengan ohmmeter, ganti jika putus/open circuit.'
+  },
+  {
+    id: '12',
+    kode: 'K12',
+    nama: 'Gasket Seal Ruang Uji AirTightness Aus / Deformasi',
+    tingkat: 'Sedang',
+    kategori: 'Pneumatik & Seal',
+    penangananOleh: 'Teknisi',
+    solusi: 'Ganti karet seal gasket ruang uji vakum, bersihkan bibir penjepit chamber dengan alkohol isopropil.',
+    tindakanOperator: 'Periksa apakah ada kotoran atau partikel debu pada karet seal, bersihkan dengan kain lembut.',
+    rekomendasiTeknisi: 'Ganti karet O-ring / seal gasket chamber dengan part resmi Vivo, lakukan uji kalibrasi seal leak-free.'
+  },
+  {
+    id: '13',
+    kode: 'K13',
+    nama: 'Solenoid Valve Pneumatik Macet / Spool Aus',
+    tingkat: 'Parah',
+    kategori: 'Pneumatik Aktuator',
+    penangananOleh: 'Teknisi',
+    solusi: 'Bongkar blok valve solenoid 5/2 arah, bersihkan spool katup dari kotoran oli kompresor, ganti jika seal aus.',
+    tindakanOperator: 'Segera matikan pasokan udara (shut off valve) jika silinder tertahan dalam posisi menekan casing.',
+    rekomendasiTeknisi: 'Bongkar solenoid valve, bersihkan residu gumming oli dengan solvent kontak elektrik, uji respon switching 24V DC.'
+  },
+  {
+    id: '14',
+    kode: 'K14',
+    nama: 'Micro Switch Safety Door Interlock Rusak',
+    tingkat: 'Sedang',
+    kategori: 'Safety Interlock',
+    penangananOleh: 'Teknisi',
+    solusi: 'Ganti switch sensor pengaman pintu geser coldpress dan periksa jalur wiring kontak darurat ke PLC.',
+    tindakanOperator: 'Pastikan pintu penutup benar-benar tertutup rapat dan magnet interlock bersih.',
+    rekomendasiTeknisi: 'Ukur tegangan sinyal input interlock door pada modul input digital PLC, ganti micro-switch limit jika kontak aus.'
   }
 ];
 
 export const INITIAL_RULES = [
-  // Rule Pokok Dokumen 1 (Rule 1 s/d 10)
+  // Rule 01 s/d 10 (Sesuai Dokumen 1 + Pembobotan Certainty Factor Pakar)
   {
     id: 'R01',
     namaRule: 'Rule 01: Indikasi Power Supply Mati Total',
     kodeGejala: 'G01',
     kodeKerusakan: 'K01',
-    bobot: 1.0,
+    bobot: 0.85,
+    mb: 0.90,
+    md: 0.05,
     kondisi: 'IF Mesin tidak menyala sama sekali THEN Power Supply Rusak'
   },
   {
@@ -407,7 +485,9 @@ export const INITIAL_RULES = [
     namaRule: 'Rule 02: Indikasi Lampu Indikator Power Hilang',
     kodeGejala: 'G02',
     kodeKerusakan: 'K01',
-    bobot: 1.0,
+    bobot: 0.80,
+    mb: 0.85,
+    md: 0.05,
     kondisi: 'IF Lampu indikator mesin mati THEN Power Supply Rusak'
   },
   {
@@ -415,7 +495,9 @@ export const INITIAL_RULES = [
     namaRule: 'Rule 03: Indikasi Motor Conveyor Macet',
     kodeGejala: 'G03',
     kodeKerusakan: 'K02',
-    bobot: 1.0,
+    bobot: 0.85,
+    mb: 0.90,
+    md: 0.05,
     kondisi: 'IF Conveyor / kompayer macet atau berhenti THEN Motor Conveyor Rusak'
   },
   {
@@ -423,7 +505,9 @@ export const INITIAL_RULES = [
     namaRule: 'Rule 04: Indikasi Overheating Motor Conveyor',
     kodeGejala: 'G04',
     kodeKerusakan: 'K02',
-    bobot: 1.0,
+    bobot: 0.90,
+    mb: 0.95,
+    md: 0.05,
     kondisi: 'IF Motor penggerak conveyor terasa sangat panas THEN Motor Conveyor Rusak'
   },
   {
@@ -431,7 +515,9 @@ export const INITIAL_RULES = [
     namaRule: 'Rule 05: Indikasi Sensor Gagal Membaca Data',
     kodeGejala: 'G05',
     kodeKerusakan: 'K03',
-    bobot: 1.0,
+    bobot: 0.80,
+    mb: 0.85,
+    md: 0.05,
     kondisi: 'IF Sensor pembaca gagal membaca posisi atau parameter THEN Sensor Error'
   },
   {
@@ -439,7 +525,9 @@ export const INITIAL_RULES = [
     namaRule: 'Rule 06: Indikasi Alarm Peringatan Sensor Aktif',
     kodeGejala: 'G06',
     kodeKerusakan: 'K03',
-    bobot: 1.0,
+    bobot: 0.70,
+    mb: 0.75,
+    md: 0.05,
     kondisi: 'IF Alarm mesin aktif berbunyi terus menerus THEN Sensor Error'
   },
   {
@@ -447,7 +535,9 @@ export const INITIAL_RULES = [
     namaRule: 'Rule 07: Indikasi Fluktuasi Tekanan Pneumatik',
     kodeGejala: 'G07',
     kodeKerusakan: 'K04',
-    bobot: 1.0,
+    bobot: 0.85,
+    mb: 0.90,
+    md: 0.05,
     kondisi: 'IF Tekanan udara tidak stabil atau turun drastis THEN Sistem Pneumatic Bermasalah'
   },
   {
@@ -455,7 +545,9 @@ export const INITIAL_RULES = [
     namaRule: 'Rule 08: Indikasi Suara Kasar Komponen Pneumatik',
     kodeGejala: 'G08',
     kodeKerusakan: 'K04',
-    bobot: 1.0,
+    bobot: 0.70,
+    mb: 0.75,
+    md: 0.05,
     kondisi: 'IF Suara mesin terdengar kasar dan berisik THEN Sistem Pneumatic Bermasalah'
   },
   {
@@ -463,7 +555,9 @@ export const INITIAL_RULES = [
     namaRule: 'Rule 09: Indikasi Interupsi Sistem Akibat Panas',
     kodeGejala: 'G09',
     kodeKerusakan: 'K05',
-    bobot: 1.0,
+    bobot: 0.70,
+    mb: 0.80,
+    md: 0.10,
     kondisi: 'IF Mesin tiba-tiba berhenti saat sedang beroperasi THEN Overheat Mesin'
   },
   {
@@ -471,16 +565,20 @@ export const INITIAL_RULES = [
     namaRule: 'Rule 10: Indikasi Temperatur Tinggi Modul Mesin',
     kodeGejala: 'G10',
     kodeKerusakan: 'K05',
-    bobot: 1.0,
+    bobot: 0.90,
+    mb: 0.95,
+    md: 0.05,
     kondisi: 'IF Suhu bodi atau modul mesin mengalami overheat THEN Overheat Mesin'
   },
-  // Rules Tambahan Berdasarkan Dokumen 2 (Studi Kasus PT Vivo Mobile Indonesia)
+  // Rule 11 s/d 20 (Sesuai Dokumen 2 Studi Kasus Lapangan)
   {
     id: 'R11',
     namaRule: 'Rule 11: Gangguan Ringan Jalur Feeder Baut ASM',
     kodeGejala: 'G11',
     kodeKerusakan: 'K06',
-    bobot: 0.9,
+    bobot: 0.85,
+    mb: 0.90,
+    md: 0.05,
     kondisi: 'IF Baut macet di jalur keluar (feeder track) THEN Jalur Feeder Baut Tersumbat'
   },
   {
@@ -488,7 +586,9 @@ export const INITIAL_RULES = [
     namaRule: 'Rule 12: Gangguan Posisi Silicone Smartphone ASM',
     kodeGejala: 'G12',
     kodeKerusakan: 'K06',
-    bobot: 0.9,
+    bobot: 0.80,
+    mb: 0.85,
+    md: 0.05,
     kondisi: 'IF Silicone smartphone terangkat atau pemasangan tidak rapi THEN Pemasangan Silicone NG'
   },
   {
@@ -496,7 +596,9 @@ export const INITIAL_RULES = [
     namaRule: 'Rule 13: Conveyor Macet Ringan Panel AGM (Stop-Reset-Run)',
     kodeGejala: 'G13',
     kodeKerusakan: 'K07',
-    bobot: 0.85,
+    bobot: 0.80,
+    mb: 0.85,
+    md: 0.05,
     kondisi: 'IF Lampu indikator kuning menyala AND Conveyor macet THEN Conveyor Jammed Ringan'
   },
   {
@@ -504,7 +606,9 @@ export const INITIAL_RULES = [
     namaRule: 'Rule 14: Lem Meluber & Offset Dispenser AGM',
     kodeGejala: 'G14',
     kodeKerusakan: 'K08',
-    bobot: 1.0,
+    bobot: 0.90,
+    mb: 0.95,
+    md: 0.05,
     kondisi: 'IF Hasil lem meluber ke samping / penyebaran tidak presisi THEN Parameter Dispenser Lem Tidak Presisi'
   },
   {
@@ -512,7 +616,9 @@ export const INITIAL_RULES = [
     namaRule: 'Rule 15: Kebocoran Selang Pneumatik AirTightness',
     kodeGejala: 'G16',
     kodeKerusakan: 'K04',
-    bobot: 1.0,
+    bobot: 0.90,
+    mb: 0.95,
+    md: 0.05,
     kondisi: 'IF Terdapat kebocoran suara hembusan pada selang pneumatik THEN Sistem Pneumatic Bermasalah'
   },
   {
@@ -520,7 +626,9 @@ export const INITIAL_RULES = [
     namaRule: 'Rule 16: Indikasi Kerusakan Sensor Pengujian AirTightness',
     kodeGejala: 'G15',
     kodeKerusakan: 'K03',
-    bobot: 0.9,
+    bobot: 0.65,
+    mb: 0.70,
+    md: 0.05,
     kondisi: 'IF Hasil uji AirTightness muncul status NG secara terus-menerus THEN Sensor Error'
   },
   {
@@ -528,7 +636,9 @@ export const INITIAL_RULES = [
     namaRule: 'Rule 17: Overpressure Sensor Press 3 in 1 (>418)',
     kodeGejala: 'G17',
     kodeKerusakan: 'K09',
-    bobot: 1.0,
+    bobot: 0.90,
+    mb: 0.95,
+    md: 0.05,
     kondisi: 'IF Angka tekanan bagian belakang melebihi batas (>418) THEN Sensor Tekanan Overpressure'
   },
   {
@@ -536,7 +646,9 @@ export const INITIAL_RULES = [
     namaRule: 'Rule 18: Barcode Camera Error Coldpress Battery',
     kodeGejala: 'G18',
     kodeKerusakan: 'K10',
-    bobot: 1.0,
+    bobot: 0.85,
+    mb: 0.90,
+    md: 0.05,
     kondisi: 'IF Kamera sensor tidak dapat membaca barcode pada baterai THEN Kamera Barcode / Silinder Rusak'
   },
   {
@@ -544,7 +656,9 @@ export const INITIAL_RULES = [
     namaRule: 'Rule 19: Aktuator Press Tidak Turun Coldpress Battery',
     kodeGejala: 'G19',
     kodeKerusakan: 'K10',
-    bobot: 1.0,
+    bobot: 0.85,
+    mb: 0.90,
+    md: 0.05,
     kondisi: 'IF Bagian press dingin tidak mau turun saat siklus dimulai THEN Kamera Barcode / Silinder Rusak'
   },
   {
@@ -552,8 +666,131 @@ export const INITIAL_RULES = [
     namaRule: 'Rule 20: Kerusakan Berulang Siklus 4 Jam Coldpress',
     kodeGejala: 'G20',
     kodeKerusakan: 'K10',
-    bobot: 0.95,
+    bobot: 0.75,
+    mb: 0.80,
+    md: 0.05,
     kondisi: 'IF Alarm gangguan muncul berulang secara berkala per 4 jam THEN Kamera Barcode / Silinder Rusak'
+  },
+  // Rule 21 s/d 32 (Kombinasi Forward Chaining & Certainty Factor Komprehensif)
+  {
+    id: 'R21',
+    namaRule: 'Rule 21: Overpressure Alarm Buzzer Press 3 in 1',
+    kodeGejala: 'G06',
+    kodeKerusakan: 'K09',
+    bobot: 0.70,
+    mb: 0.75,
+    md: 0.05,
+    kondisi: 'IF Alarm mesin aktif terus menerus THEN Sensor Tekanan Overpressure'
+  },
+  {
+    id: 'R22',
+    namaRule: 'Rule 22: Motor Conveyor Macet Ringan AGM',
+    kodeGejala: 'G03',
+    kodeKerusakan: 'K07',
+    bobot: 0.55,
+    mb: 0.65,
+    md: 0.10,
+    kondisi: 'IF Conveyor macet ringan THEN Conveyor Jammed Ringan'
+  },
+  {
+    id: 'R23',
+    namaRule: 'Rule 23: Lampu Kuning Status Dispensing Lem AGM',
+    kodeGejala: 'G13',
+    kodeKerusakan: 'K08',
+    bobot: 0.65,
+    mb: 0.75,
+    md: 0.10,
+    kondisi: 'IF Lampu kuning menyala pada dispensing THEN Parameter Dispenser Lem Tidak Presisi'
+  },
+  {
+    id: 'R24',
+    namaRule: 'Rule 24: Mesin Berhenti Mendadak Akibat Power Putus',
+    kodeGejala: 'G09',
+    kodeKerusakan: 'K01',
+    bobot: 0.60,
+    mb: 0.70,
+    md: 0.10,
+    kondisi: 'IF Mesin tiba-tiba berhenti saat operasi THEN Power Supply Rusak'
+  },
+  {
+    id: 'R25',
+    namaRule: 'Rule 25: Pemanas Nozzle Lem Putus (AGM)',
+    kodeGejala: 'G21',
+    kodeKerusakan: 'K11',
+    bobot: 0.90,
+    mb: 0.95,
+    md: 0.05,
+    kondisi: 'IF Suhu pemanas nozzle lem tidak mencapai target setpoint THEN Heater Lem Putus'
+  },
+  {
+    id: 'R26',
+    namaRule: 'Rule 26: Lem Mengeras di Nozzle (AGM)',
+    kodeGejala: 'G14',
+    kodeKerusakan: 'K11',
+    bobot: 0.60,
+    mb: 0.70,
+    md: 0.10,
+    kondisi: 'IF Hasil lem meluber atau mampet THEN Heater Lem Putus'
+  },
+  {
+    id: 'R27',
+    namaRule: 'Rule 27: Chamber Vakum Lambat AirTightness',
+    kodeGejala: 'G22',
+    kodeKerusakan: 'K12',
+    bobot: 0.85,
+    mb: 0.90,
+    md: 0.05,
+    kondisi: 'IF Ruang chamber uji lambat mencapai tingkat kevakuman THEN Gasket Seal Aus'
+  },
+  {
+    id: 'R28',
+    namaRule: 'Rule 28: Hasil Uji Kebocoran Status NG Berulang',
+    kodeGejala: 'G15',
+    kodeKerusakan: 'K12',
+    bobot: 0.70,
+    mb: 0.80,
+    md: 0.10,
+    kondisi: 'IF Hasil uji AirTightness muncul status NG terus menerus THEN Gasket Seal Aus'
+  },
+  {
+    id: 'R29',
+    namaRule: 'Rule 29: Silinder Press Lambat Kembali (Press 3 in 1)',
+    kodeGejala: 'G23',
+    kodeKerusakan: 'K13',
+    bobot: 0.85,
+    mb: 0.90,
+    md: 0.05,
+    kondisi: 'IF Silinder pneumatik press lambat kembali ke atas THEN Solenoid Valve Macet'
+  },
+  {
+    id: 'R30',
+    namaRule: 'Rule 30: Hembusan Udara di Katup Buang Solenoid',
+    kodeGejala: 'G07',
+    kodeKerusakan: 'K13',
+    bobot: 0.60,
+    mb: 0.70,
+    md: 0.10,
+    kondisi: 'IF Tekanan udara tidak stabil atau turun drastis THEN Solenoid Valve Macet'
+  },
+  {
+    id: 'R31',
+    namaRule: 'Rule 31: Safety Door Interlock Error (Coldpress)',
+    kodeGejala: 'G24',
+    kodeKerusakan: 'K14',
+    bobot: 0.90,
+    mb: 0.95,
+    md: 0.05,
+    kondisi: 'IF Lampu indikator safety door interlock berkedip merah THEN Micro Switch Rusak'
+  },
+  {
+    id: 'R32',
+    namaRule: 'Rule 32: Siklus Press Dingin Tertahan Safety Door',
+    kodeGejala: 'G19',
+    kodeKerusakan: 'K14',
+    bobot: 0.70,
+    mb: 0.80,
+    md: 0.10,
+    kondisi: 'IF Bagian press dingin tidak mau turun saat siklus dimulai THEN Micro Switch Rusak'
   }
 ];
 

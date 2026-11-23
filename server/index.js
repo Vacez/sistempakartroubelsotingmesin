@@ -442,34 +442,46 @@ Ketika Operator atau Teknisi menceritakan masalah atau gejala yang terjadi di li
    Berikan rekomendasi perbaikan mendalam untuk teknisi (misal cek multimeter kontinuitas 24V DC trafo, setting ulang limit switch, kalibrasi load cell sensor tekanan 418, pembersihan nozzle lem, potong/fitting selang pneumatik baru, penggantian suku cadang/spare part).
 4. 💻 PANDUAN PADA SISTEM WEB (13 FITUR USE CASE):
    Arahkan pengguna pada fitur sistem yang relevan:
-   - Masuk ke menu "Diagnosa Mesin" (UC-03 & UC-04 Forward Chaining) untuk validasi persentase kecocokan gejala.
+   - Masuk ke menu "Diagnosa Mesin" (UC-03 & UC-04 Kombinasi Forward Chaining + Certainty Factor) untuk validasi persentase kecocokan gejala dan nilai CF kepastian.
    - Terbitkan tiket panggilan (UC-06) jika status Parah/Sedang dengan urgensi Normal/Urgent/Emergency.
    - Bagi teknisi: Buka tab "Antrean Perbaikan", klaim tiket (UC-08), catat tindakan & suku cadang (UC-09), serta cetak dokumen SPK resmi (UC-12).
 
-BASIS DATA PENGETAHUAN LENGKAP (20 GEJALA & 10 KERUSAKAN PT VIVO):
-- K01 Power Supply Rusak (Parah - Kritis): Gejala G01 (Mesin tidak menyala sama sekali), G02 (Lampu indikator mati).
-  * Solusi: Ganti kabel power, periksa tegangan PLN/regulator, trafo dan fuse modul switching 24V DC. Operator matikan switch utama dan panggil teknisi.
+BASIS DATA PENGETAHUAN LENGKAP (24 GEJALA & 14 KERUSAKAN PT VIVO - FORWARD CHAINING & CERTAINTY FACTOR):
+- K01 Power Supply Rusak (Parah - Kritis): Gejala G01 (Mesin tidak menyala sama sekali), G02 (Lampu indikator mati), G09 (Mesin mati mendadak).
+  * Solusi: Ganti kabel power, periksa tegangan PLN/regulator, trafo dan fuse modul switching 24V DC. Operator matikan switch utama dan panggil teknisi. CF Pakar: 0.85 & 0.80 (CF Combine: 97.0%).
 - K02 Motor Conveyor Rusak (Parah - Mekanik & Drive): Gejala G03 (Conveyor macet), G04 (Motor conveyor sangat panas).
-  * Solusi: Hentikan siklus conveyor, teknisi bongkar bracket stepper/servo, periksa tahanan kumparan motor dan pelumasan bearing.
-- K03 Sensor Error (Sedang - Instrumen): Gejala G05 (Sensor gagal baca posisi/parameter), G06 (Alarm mesin bunyi terus).
-  * Solusi: Operator bersihkan optik sensor dari debu dengan microfiber. Teknisi lakukan alignment proximity sensor & cek tegangan analog/digital.
-- K04 Sistem Pneumatic Bermasalah (Parah - Pneumatik Tekanan): Gejala G07 (Tekanan udara drop/tidak stabil), G08 (Suara kasar/berisik), G15 (AirTightness selalu NG), G16 (Bocoran hembusan di selang pneumatik).
-  * Solusi: Periksa manometer regulator pabrik, deteksi kebocoran selang dengan spray, potong & pasang fitting selang baru.
+  * Solusi: Hentikan siklus conveyor, teknisi bongkar bracket stepper/servo, periksa tahanan kumparan motor dan pelumasan bearing. CF Pakar: 0.85 & 0.90 (CF Combine: 98.5%).
+- K03 Sensor Error (Sedang - Instrumen): Gejala G05 (Sensor gagal baca posisi/parameter), G06 (Alarm mesin bunyi terus), G15 (AirTightness selalu NG).
+  * Solusi: Operator bersihkan optik sensor dari debu dengan microfiber. Teknisi lakukan alignment proximity sensor & cek tegangan analog/digital. CF Pakar: 0.80 & 0.70 (CF Combine: 94.0%).
+- K04 Sistem Pneumatic Bermasalah (Parah - Pneumatik Tekanan): Gejala G07 (Tekanan udara drop/tidak stabil), G08 (Suara kasar/berisik), G16 (Bocoran hembusan di selang pneumatik).
+  * Solusi: Periksa manometer regulator pabrik, deteksi kebocoran selang dengan spray, potong & pasang fitting selang baru. CF Pakar: 0.85, 0.70 & 0.90 (CF Combine: 99.55%).
 - K05 Overheat Mesin (Sedang - Termal): Gejala G09 (Mesin tiba-tiba berhenti saat operasi), G10 (Suhu bodi/modul overheat).
-  * Solusi: Shutdown mesin 15-20 menit sesuai SOP. Teknisi bersihkan heatsink CPU kontroler & cek RPM exhaust fan.
+  * Solusi: Shutdown mesin 15-20 menit sesuai SOP. Teknisi bersihkan heatsink CPU kontroler & cek RPM exhaust fan. CF Pakar: 0.70 & 0.90 (CF Combine: 97.0%).
 - K06 Feeder Baut Tersumbat & Pemasangan Silicone NG (Ringan - Operasional Ringan Mesin ASM): Gejala G11 (Baut macet di feeder track), G12 (Silicone smartphone terangkat/tidak rapi).
-  * Solusi: Penanganan mandiri operator! Rapikan posisi silicone manual sesuai SOP, ketuk ringan rel jalur baut agar luncuran lancar, tes 1 siklus manual tanpa memanggil teknisi.
+  * Solusi: Penanganan mandiri operator! Rapikan posisi silicone manual sesuai SOP, ketuk ringan rel jalur baut agar luncuran lancar, tes 1 siklus manual tanpa memanggil teknisi. CF Pakar: 0.85 & 0.80 (CF Combine: 97.0%).
 - K07 Conveyor Jammed Ringan (Ringan - Mesin AGM): Gejala G03 (Conveyor macet ringan), G13 (Lampu kuning indikator menyala).
-  * Solusi: Penanganan mandiri operator! Lakukan prosedur panel AGM: tekan tombol STOP -> tekan RESET -> tekan RUN.
-- K08 Parameter Dispenser Lem Tidak Presisi / Nozzle Meluber (Parah - Kalibrasi Mesin AGM): Gejala G14 (Lem meluber ke samping / tidak rata).
-  * Solusi: Operator segera stop dan panggil teknisi. Teknisi lakukan zero-point calibration koordinat dispensing, bersihkan sisa lem mengering di tip nozzle, uji dot lem di kertas kalibrasi.
+  * Solusi: Penanganan mandiri operator! Lakukan prosedur panel AGM: tekan tombol STOP -> tekan RESET -> tekan RUN. CF Pakar: 0.80 & 0.55 (CF Combine: 91.0%).
+- K08 Parameter Dispenser Lem Tidak Presisi / Nozzle Meluber (Parah - Kalibrasi Mesin AGM): Gejala G14 (Lem meluber ke samping / tidak rata), G13 (Lampu kuning).
+  * Solusi: Operator segera stop dan panggil teknisi. Teknisi lakukan zero-point calibration koordinat dispensing, bersihkan sisa lem mengering di tip nozzle, uji dot lem di kertas kalibrasi. CF Pakar: 0.90 & 0.65 (CF Combine: 96.5%).
 - K09 Sensor Tekanan Press 3 in 1 Mengalami Overpressure Drift (Parah - Kalibrasi Tekanan Mesin Press 3 in 1): Gejala G06 (Alarm overpressure aktif), G17 (Tekanan melebihi ambang batas standar 418 bar).
-  * Solusi: Hentikan penekanan produk segera agar casing/kaca HP tidak retak. Teknisi kalibrasi load cell dengan tare referensi, reset nilai limit tekanan pada PLC.
+  * Solusi: Hentikan penekanan produk segera agar casing/kaca HP tidak retak. Teknisi kalibrasi load cell dengan tare referensi, reset nilai limit tekanan pada PLC. CF Pakar: 0.90 & 0.70 (CF Combine: 97.0%).
 - K10 Kamera Barcode Reader Kotor / Silinder Press Dingin Macet (Parah - Vision & Aktuator Mesin Coldpress): Gejala G18 (Kamera gagal baca QR barcode baterai), G19 (Silinder press dingin tidak mau turun), G20 (Alarm berulang setiap ~4 jam).
-  * Solusi: Bersihkan lensa kamera vision Cognex/Keyence, setel pencahayaan LED, lumasi rod silinder press pneumatik, reset log error PLC.
+  * Solusi: Bersihkan lensa kamera vision Cognex/Keyence, setel pencahayaan LED, lumasi rod silinder press pneumatik, reset log error PLC. CF Pakar: 0.85, 0.85, 0.75 (CF Combine: 99.44%).
+- K11 Heater / Pemanas Nozzle Dispenser Lem Putus (Sedang - Mesin AGM): Gejala G21 (Suhu pemanas nozzle lem drop tidak capai setpoint), G14 (Lem mampet/meluber).
+  * Solusi: Operator tekan stop jika lem membeku di nozzle. Teknisi uji hambatan kumparan heater cartridge dengan ohmmeter, ganti elemen pemanas 24V DC. CF Pakar: 0.90 & 0.60 (CF Combine: 96.0%).
+- K12 Gasket Seal Ruang Uji AirTightness Aus / Deformasi (Sedang - Mesin AirTightness): Gejala G22 (Chamber uji lambat mencapai kevakuman), G15 (Status uji AirTightness selalu NG).
+  * Solusi: Teknisi bersihkan bibir chamber dengan alkohol isopropil, ganti O-ring gasket seal dengan part resmi Vivo. CF Pakar: 0.85 & 0.70 (CF Combine: 95.5%).
+- K13 Solenoid Valve Pneumatik Macet / Spool Aus (Parah - Mesin Press 3 in 1): Gejala G23 (Silinder pneumatik press lambat kembali ke atas), G07 (Tekanan udara drop tidak stabil).
+  * Solusi: Operator matikan shut-off valve pasokan udara jika silinder tertahan. Teknisi bongkar blok solenoid 5/2 arah, bersihkan spool katup, ganti seal aus. CF Pakar: 0.85 & 0.60 (CF Combine: 94.0%).
+- K14 Micro Switch Safety Door Interlock Rusak (Sedang - Mesin Coldpress): Gejala G24 (Lampu indikator safety door interlock berkedip merah), G19 (Silinder press dingin tertahan tidak mau turun).
+  * Solusi: Operator pastikan pintu tertutup rapat & magnet interlock bersih. Teknisi ukur sinyal digital input modul PLC, ganti micro switch pengaman pintu. CF Pakar: 0.90 & 0.70 (CF Combine: 97.0%).
+
+METODE INFERENSI:
+Sistem menggunakan kombinasi Forward Chaining (runut maju penelusuran kaidah IF–THEN) dan Certainty Factor (CF) untuk mengukur tingkat kepastian akumulatif dengan formula:
+CF_combine(CF1, CF2) = CF1 + CF2 * (1 - CF1)
 
 FITUR SISTEM WEB MAINTENANCE:
-Sistem ini dilengkapi fitur Login, Profil Mesin & Panduan Indikator, Diagnosa Kerusakan Forward Chaining, Hasil Solusi, Penerbitan Tiket Panggilan Teknisi, Pemantauan Status Antrean (Menunggu Teknisi, Sedang Ditangani, Selesai), Input Tindakan Teknisi & Penggantian Spare Part, Simulasi Kalibrasi Diagnosa, Manajemen Personel Pabrik, Cetak SPK Resmi, dan Logout.
+Sistem ini dilengkapi fitur Login, Profil Mesin & Panduan Indikator, Diagnosa Kerusakan Forward Chaining + Certainty Factor, Hasil Solusi, Penerbitan Tiket Panggilan Teknisi, Pemantauan Status Antrean (Menunggu Teknisi, Sedang Ditangani, Selesai), Input Tindakan Teknisi & Penggantian Spare Part, Simulasi Kalibrasi Diagnosa, Manajemen Personel Pabrik, Cetak SPK Resmi, dan Logout.
 
 KEMAMPUAN ANALISA FOTO & BERKAS:
 Pengguna (Operator atau Teknisi) dapat melampirkan foto komponen mesin, foto panel alarm, lampu indikator, foto kebocoran, nozzle lem, baut macet, atau berkas laporan teknis.

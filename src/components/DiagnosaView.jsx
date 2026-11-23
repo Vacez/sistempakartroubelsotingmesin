@@ -22,49 +22,73 @@ export const FIELD_TEST_CASES = [
     nama: 'Kasus 1: Power Supply Mati Total',
     mesinId: 'M01',
     gejalaKodes: ['G01', 'G02'],
-    keterangan: 'Mesin mati & lampu indikator padam'
+    keterangan: 'Mesin mati & lampu indikator padam (CF: 97.0%)'
   },
   {
     nama: 'Kasus 2: Motor Conveyor Macet & Panas',
     mesinId: 'M02',
     gejalaKodes: ['G03', 'G04'],
-    keterangan: 'Conveyor jammed & motor overheat'
+    keterangan: 'Conveyor jammed & motor overheat (CF: 98.5%)'
   },
   {
     nama: 'Kasus 3: Press 3 in 1 Sensor Error',
     mesinId: 'M03',
     gejalaKodes: ['G05', 'G06'],
-    keterangan: 'Sensor gagal membaca & alarm aktif'
+    keterangan: 'Sensor gagal membaca & alarm aktif (CF: 94.0%)'
   },
   {
     nama: 'Kasus 4: Kebocoran Pneumatik AirTightness',
     mesinId: 'M04',
-    gejalaKodes: ['G07', 'G08'],
-    keterangan: 'Tekanan fluktuatif & suara desisan kasar'
+    gejalaKodes: ['G07', 'G08', 'G16'],
+    keterangan: 'Tekanan fluktuatif & suara hembusan bocor (CF: 99.55%)'
   },
   {
     nama: 'Kasus 5: Overheating Modul Mesin ASM',
     mesinId: 'M01',
     gejalaKodes: ['G09', 'G10'],
-    keterangan: 'Mesin berhenti mendadak & modul panas'
+    keterangan: 'Mesin berhenti mendadak & modul panas (CF: 97.0%)'
   },
   {
     nama: 'Kasus 6: Feeder Baut Macet & Silicone Miring',
     mesinId: 'M01',
     gejalaKodes: ['G11', 'G12'],
-    keterangan: 'Jalur luncur baut terhambat (Penanganan Mandiri)'
+    keterangan: 'Jalur luncur baut terhambat (Penanganan Mandiri - CF: 97.0%)'
   },
   {
     nama: 'Kasus 7: Nozzle Dispenser Lem Meluber (AGM)',
     mesinId: 'M02',
-    gejalaKodes: ['G14'],
-    keterangan: 'Dispensasi offset ke sisi smartphone'
+    gejalaKodes: ['G14', 'G13'],
+    keterangan: 'Dispensasi offset & lampu kuning aktif (CF: 96.5%)'
   },
   {
     nama: 'Kasus 8: Sensor Barcode Baterai Coldpress Error',
     mesinId: 'M05',
     gejalaKodes: ['G18', 'G19', 'G20'],
-    keterangan: 'Kamera gagal scan & silinder tertahan'
+    keterangan: 'Kamera gagal scan & silinder tertahan (CF: 99.44%)'
+  },
+  {
+    nama: 'Kasus 9: Pemanas Nozzle Lem Putus (AGM)',
+    mesinId: 'M02',
+    gejalaKodes: ['G21', 'G14'],
+    keterangan: 'Suhu pemanas drop & lem mampet membeku (CF: 96.0%)'
+  },
+  {
+    nama: 'Kasus 10: Gasket Seal Ruang Uji Vakum Aus (AirTight)',
+    mesinId: 'M04',
+    gejalaKodes: ['G22', 'G15'],
+    keterangan: 'Chamber lambat vakum & status selalu NG (CF: 95.5%)'
+  },
+  {
+    nama: 'Kasus 11: Solenoid Valve Pneumatik Macet (Press 3in1)',
+    mesinId: 'M03',
+    gejalaKodes: ['G23', 'G07'],
+    keterangan: 'Silinder press lambat kembali & tekanan drop (CF: 94.0%)'
+  },
+  {
+    nama: 'Kasus 12: Micro Switch Safety Door Rusak (Coldpress)',
+    mesinId: 'M05',
+    gejalaKodes: ['G24', 'G19'],
+    keterangan: 'Lampu interlock merah & press dingin tertahan (CF: 97.0%)'
   }
 ];
 
@@ -140,10 +164,13 @@ export default function DiagnosaView({
     setIsProcessing(true);
     setTimeout(() => {
       try {
+        const safeRules = Array.isArray(rules) && rules.length > 0 ? rules : [];
+        const safeKerusakan = Array.isArray(kerusakanList) && kerusakanList.length > 0 ? kerusakanList : [];
+
         const result = runForwardChaining({
           selectedGejalaIds: selectedGejala,
-          rules,
-          kerusakanList,
+          rules: safeRules,
+          kerusakanList: safeKerusakan,
           selectedMachineId
         });
 
@@ -172,7 +199,7 @@ export default function DiagnosaView({
             solusi: result.topDiagnosis.solusi,
             waktu: new Date().toLocaleString('id-ID'),
             statusPanggilan: result.topDiagnosis.butuhTeknisi ? 'Menunggu Teknisi' : 'Mandiri Selesai',
-            catatanOperator: `Diagnosa Forward Chaining (${result.topDiagnosis.matchedSymptoms.length} gejala terkonfirmasi)`
+            catatanOperator: `Diagnosa Forward Chaining & CF: ${result.topDiagnosis.cfScore.toFixed(4)} (${result.topDiagnosis.cfPercentage}%) [${result.topDiagnosis.matchedSymptoms.length} gejala]`
           };
 
           if (onSaveDiagnosa) {
@@ -180,7 +207,7 @@ export default function DiagnosaView({
           }
         }
       } catch (err) {
-        console.error('Error saat evaluasi Forward Chaining:', err);
+        console.error('Error saat evaluasi Forward Chaining & Certainty Factor:', err);
         setIsProcessing(false);
       }
     }, 250);
@@ -192,12 +219,17 @@ export default function DiagnosaView({
       <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-              Troubleshooting Mesin Produksi
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+                Troubleshooting Mesin Produksi
+              </h1>
+              <span className="text-[10px] font-mono font-bold bg-blue-50 text-blue-700 px-2 py-0.5 rounded border border-blue-200">
+                Forward Chaining + Certainty Factor
+              </span>
+            </div>
             <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-              Pemeriksaan gejala operasional mesin dan penalaran berbasis aturan Forward Chaining (IF–THEN) 
-              untuk menentukan solusi awal operator atau penanganan lanjutan oleh teknisi maintenance.
+              Pemeriksaan gejala operasional mesin dan penalaran berbasis kaidah Forward Chaining (IF–THEN) 
+              yang dikombinasikan dengan Certainty Factor (CF) untuk mengukur tingkat kepastian kerusakan secara presisi.
             </p>
           </div>
 
@@ -429,17 +461,17 @@ export default function DiagnosaView({
               <button
                 onClick={handleRunDiagnosa}
                 disabled={isProcessing || selectedGejala.length === 0}
-                className="w-full sm:w-auto px-5 py-2 rounded-lg font-semibold text-xs text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition active:scale-[0.99] flex items-center justify-center gap-2 shadow-sm"
+                className="w-full sm:w-auto px-5 py-2 rounded-lg font-semibold text-xs text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition active:scale-[0.99] flex items-center justify-center gap-2 shadow-sm cursor-pointer"
               >
                 {isProcessing ? (
                   <>
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>Mengevaluasi Rule...</span>
+                    <span>Mengevaluasi Rule & CF...</span>
                   </>
                 ) : (
                   <>
                     <Activity className="w-3.5 h-3.5" />
-                    <span>Jalankan Forward Chaining</span>
+                    <span>Jalankan Diagnosa (Forward Chaining + Certainty Factor)</span>
                   </>
                 )}
               </button>
@@ -453,21 +485,22 @@ export default function DiagnosaView({
         <div ref={resultRef} className="bg-white border border-slate-300 rounded-xl p-5 shadow-sm space-y-5 animate-fadeIn scroll-mt-20">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <div>
-              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                Hasil Inferensi Forward Chaining
+              <div className="text-[11px] font-bold text-blue-700 uppercase tracking-wider flex items-center gap-1.5">
+                <span>Hasil Inferensi Forward Chaining & Certainty Factor</span>
+                <span className="bg-blue-100 text-blue-800 text-[10px] px-1.5 py-0.2 rounded font-mono font-semibold">FC + CF</span>
               </div>
               <h3 className="text-base font-bold text-slate-900 mt-0.5">
-                Kesimpulan Diagnosa Kerusakan
+                Kesimpulan Diagnosa & Tingkat Kepastian
               </h3>
             </div>
 
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setShowReasoningModal(!showReasoningModal)}
-                className="text-xs px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium transition flex items-center gap-1.5"
+                className="text-xs px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium transition flex items-center gap-1.5 cursor-pointer"
               >
                 <Layers className="w-3.5 h-3.5 text-slate-500" />
-                {showReasoningModal ? 'Tutup Log Aturan' : 'Lihat Rantai Aturan'}
+                {showReasoningModal ? 'Tutup Log Aturan' : 'Lihat Rantai Aturan & CF'}
               </button>
 
               <button
@@ -477,7 +510,7 @@ export default function DiagnosaView({
                   selectedGejala: selectedGejala,
                   currentUser
                 })}
-                className="text-xs px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-medium transition flex items-center gap-1.5"
+                className="text-xs px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-medium transition flex items-center gap-1.5 cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" />
                 Cetak Lembar SPK
@@ -526,25 +559,32 @@ export default function DiagnosaView({
                     </div>
                   </div>
 
-                  {/* Calculation Box Formula Dokumen 2 */}
-                  <div className="md:col-span-4 bg-white p-3 rounded-lg border border-slate-200 text-center">
-                    <div className="text-[10px] text-slate-500 uppercase font-semibold">
-                      Tingkat Keyakinan / Kecocokan
+                  {/* Calculation Box Kombinasi CF & Forward Chaining */}
+                  <div className="md:col-span-4 bg-white p-3 rounded-lg border border-slate-200 text-center shadow-xs">
+                    <div className="text-[10px] text-slate-500 uppercase font-semibold flex items-center justify-center gap-1">
+                      <span>Certainty Factor (CF)</span>
                     </div>
                     <div className="text-2xl font-mono font-bold text-slate-900 mt-1 tabular-nums">
-                      {diagnosisResult.topDiagnosis.percentage}%
+                      {diagnosisResult.topDiagnosis.cfPercentage !== undefined
+                        ? `${diagnosisResult.topDiagnosis.cfPercentage}%`
+                        : `${diagnosisResult.topDiagnosis.percentage}%`}
                     </div>
-                    <div className="text-[10px] font-mono text-slate-400 mt-0.5">
-                      ({diagnosisResult.topDiagnosis.matchCount} / {diagnosisResult.topDiagnosis.totalRequired}) × 100%
+                    <div className="text-[10px] font-mono text-blue-700 font-medium mt-0.5">
+                      CF Score = {diagnosisResult.topDiagnosis.cfScore !== undefined
+                        ? diagnosisResult.topDiagnosis.cfScore.toFixed(4)
+                        : (diagnosisResult.topDiagnosis.percentage / 100).toFixed(4)}
+                    </div>
+                    <div className="text-[9px] font-mono text-slate-400 mt-0.5">
+                      FC Match: {diagnosisResult.topDiagnosis.matchCount}/{diagnosisResult.topDiagnosis.totalRequired} ({diagnosisResult.topDiagnosis.fcPercentage || diagnosisResult.topDiagnosis.percentage}%)
                     </div>
 
                     <div className="w-full bg-slate-100 rounded-full h-1.5 mt-2 overflow-hidden">
                       <div 
                         className={`h-1.5 rounded-full ${
-                          diagnosisResult.topDiagnosis.percentage >= 80 ? 'bg-rose-600' :
-                          diagnosisResult.topDiagnosis.percentage >= 50 ? 'bg-amber-600' : 'bg-emerald-600'
+                          (diagnosisResult.topDiagnosis.cfPercentage || diagnosisResult.topDiagnosis.percentage) >= 80 ? 'bg-rose-600' :
+                          (diagnosisResult.topDiagnosis.cfPercentage || diagnosisResult.topDiagnosis.percentage) >= 50 ? 'bg-amber-600' : 'bg-emerald-600'
                         }`}
-                        style={{ width: `${diagnosisResult.topDiagnosis.percentage}%` }}
+                        style={{ width: `${diagnosisResult.topDiagnosis.cfPercentage || diagnosisResult.topDiagnosis.percentage}%` }}
                       ></div>
                     </div>
                   </div>
@@ -613,19 +653,44 @@ export default function DiagnosaView({
               {/* Rantai Penalaran Trace Log */}
               {showReasoningModal && (
                 <div className="p-4 rounded-lg bg-slate-900 text-slate-200 text-xs font-mono space-y-3">
-                  <div className="text-[11px] font-bold text-slate-400 pb-2 border-b border-slate-800">
-                    LOG RANTAI PENALARAN FORWARD CHAINING
+                  <div className="text-[11px] font-bold text-slate-400 pb-2 border-b border-slate-800 flex items-center justify-between">
+                    <span>LOG RANTAI PENALARAN FORWARD CHAINING & CERTAINTY FACTOR</span>
+                    <span className="text-[10px] text-blue-400 font-normal">Kaidah IF–THEN + Rumus CF</span>
                   </div>
                   {diagnosisResult.reasoningSteps.map((step, idx) => (
                     <div key={idx} className="space-y-0.5">
-                      <div className="text-blue-400 font-semibold">{step.step}. {step.title}</div>
-                      <div className="text-slate-400 text-[11px] pl-3 border-l border-slate-800">{step.description}</div>
+                      <div className="text-blue-400 font-semibold flex items-center gap-2">
+                        <span>{step.step}. {step.title}</span>
+                        {step.method && (
+                          <span className="text-[9px] bg-slate-800 text-slate-300 px-1.5 py-0.2 rounded">
+                            {step.method}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-slate-400 text-[11px] pl-3 border-l border-slate-800 leading-relaxed">
+                        {step.description}
+                      </div>
                     </div>
                   ))}
-                  <div className="pt-2 border-t border-slate-800 text-[11px] text-slate-300">
-                    <div>Aturan Aktif:</div>
+
+                  {/* Rincian Langkah Kalkulasi CF */}
+                  {diagnosisResult.topDiagnosis?.cfSteps?.length > 0 && (
+                    <div className="pt-2 border-t border-slate-800 text-[11px] text-slate-300 space-y-1">
+                      <div className="text-amber-400 font-semibold">Langkah Kalkulasi Kombinasi Certainty Factor:</div>
+                      {diagnosisResult.topDiagnosis.cfSteps.map((s, i) => (
+                        <div key={i} className="text-slate-400 pl-3 border-l border-amber-800/40 font-mono text-[10px]">
+                          {s}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="pt-2 border-t border-slate-800 text-[11px] text-slate-300 space-y-1">
+                    <div className="text-emerald-400 font-semibold">Kaidah Aturan Aktif & Bobot Pakar (CF Pakar):</div>
                     {diagnosisResult.topDiagnosis.rulesTriggered.map((r, i) => (
-                      <div key={i} className="text-slate-400 pl-2">• [{r.id}] {r.kondisi}</div>
+                      <div key={i} className="text-slate-400 pl-2 font-mono text-[10px]">
+                        • [{r.id}] {r.kondisi} <span className="text-emerald-400 font-bold">(CF Pakar: {r.bobot})</span>
+                      </div>
                     ))}
                   </div>
                 </div>

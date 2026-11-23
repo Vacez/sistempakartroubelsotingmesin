@@ -195,13 +195,13 @@ export default function AiChatbot({ isOpen, setIsOpen, currentUser }) {
             </strong>
           );
         }
-        return part;
+        return <span key={pIdx} className={isUser ? "text-white font-normal" : ""}>{part}</span>;
       });
 
       if (isBullet) {
         return (
           <div key={idx} className="flex items-start gap-2 my-1 pl-1">
-            <span className={`${isUser ? 'text-blue-200' : 'text-blue-500'} font-bold leading-none mt-1 shrink-0`}>•</span>
+            <span className={`${isUser ? 'text-blue-100 font-bold' : 'text-blue-500 font-bold'} leading-none mt-1 shrink-0`}>•</span>
             <span className={`flex-1 leading-relaxed ${isUser ? 'text-white' : 'text-slate-800'}`}>{formattedParts}</span>
           </div>
         );
@@ -209,7 +209,7 @@ export default function AiChatbot({ isOpen, setIsOpen, currentUser }) {
 
       if (/^\d+\.\s/.test(trimmed)) {
         return (
-          <div key={idx} className={`my-1 pl-1 ${isUser ? 'text-white' : 'text-slate-800'} font-medium leading-relaxed`}>
+          <div key={idx} className={`my-1 pl-1 ${isUser ? 'text-white font-medium' : 'text-slate-800 font-medium'} leading-relaxed`}>
             {formattedParts}
           </div>
         );
