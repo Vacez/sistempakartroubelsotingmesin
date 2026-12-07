@@ -219,11 +219,11 @@ export default function DiagnosaView({
           </div>
         </div>
 
-        {/* Simulasi Kasus Uji Cepat (C01 - C05 Bab IV 4.6) */}
+        {/* Kasus Uji Cepat */}
         <div className="mt-4 pt-3.5 border-t border-slate-100">
           <div className="text-[11px] font-semibold text-slate-600 mb-2 flex items-center gap-1.5">
             <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500" />
-            Preset Skenario Uji Simulasi (C01 – C05 Bab IV 4.6):
+            Contoh Kasus Gangguan Cepat:
           </div>
           <div className="flex flex-wrap gap-1.5">
             {FIELD_TEST_CASES.map((c) => (
@@ -322,10 +322,10 @@ export default function DiagnosaView({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 mb-3">
               <div>
                 <h2 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  2. Konfirmasi Gejala & Skala Keyakinan Pengamatan (Tabel 3.9)
+                  2. Konfirmasi Gejala & Tingkat Keyakinan Pengamatan
                 </h2>
                 <p className="text-[11px] text-slate-500 mt-0.5">
-                  Pilih gejala dan tentukan tingkat keyakinan (0,20 s/d 1,00). Gejala bernilai 0,00 (Tidak) tidak memicu aturan.
+                  Pilih gejala dan tentukan tingkat keyakinan (0,20 s/d 1,00). Gejala bernilai 0,00 (Tidak) tidak akan diproses.
                 </p>
               </div>
 
@@ -625,7 +625,7 @@ export default function DiagnosaView({
                       ></div>
                     </div>
                     <div className="text-[9px] text-slate-400 mt-1.5 leading-tight">
-                      Nilai CF menyatakan peringkat keyakinan model, bukan ukuran akurasi lapangan maupun tingkat keparahan.
+                      Nilai keyakinan dihitung berdasarkan gejala yang dipilih; tingkat kerusakan mengacu pada standar SOP.
                     </div>
                   </div>
                 </div>
@@ -858,7 +858,7 @@ export default function DiagnosaView({
             <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
               Log Riwayat Konsultasi Terkini
             </h3>
-            <p className="text-[11px] text-slate-500">Rekapitulasi diagnosis mesin tersimpan pada tabel diagnosa MySQL</p>
+            <p className="text-[11px] text-slate-500">Rekapitulasi riwayat diagnosa mesin di lini produksi</p>
           </div>
           <span className="text-[11px] font-mono text-slate-500">
             {diagnosaHistory.length} Record

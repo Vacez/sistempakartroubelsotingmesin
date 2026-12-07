@@ -71,26 +71,9 @@ export default function Navbar({
             <span className="font-bold text-white tracking-wide">PT VIVO MOBILE INDONESIA</span>
             <span className="text-slate-600">|</span>
             <span className="text-slate-400">Plant Cikarang • Manufacturing Maintenance</span>
-            <span className="text-slate-600">|</span>
-            <span className="text-slate-300 font-mono text-[10px] bg-slate-800 px-2 py-0.5 rounded border border-slate-700">
-              Forward Chaining & Certainty Factor Engine
-            </span>
           </div>
 
           <div className="flex items-center gap-3 text-slate-400">
-            <span className="flex items-center gap-1.5">
-              <span className={`w-1.5 h-1.5 rounded-full ${
-                dbStatus === 'connected' ? 'bg-emerald-400' :
-                dbStatus === 'connecting' ? 'bg-amber-400 animate-pulse' :
-                'bg-rose-400'
-              }`}></span>
-              <span className="text-slate-300 font-medium">
-                {dbStatus === 'connected' ? 'MySQL Terhubung' :
-                 dbStatus === 'connecting' ? 'Menghubungkan MySQL...' :
-                 'Mode Offline'}
-              </span>
-            </span>
-            <span className="text-slate-600">|</span>
             <span className="font-mono text-slate-300 text-[11px]">
               Wewenang:{' '}
               <strong className={

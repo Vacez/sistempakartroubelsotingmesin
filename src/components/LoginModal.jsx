@@ -133,7 +133,7 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess, users = []
               disabled={loading}
               className="w-full mt-2 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs shadow-sm transition active:scale-[0.99] flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
             >
-              <span>{loading ? 'Memverifikasi ke MySQL...' : 'Masuk ke Sistem'}</span>
+              <span>{loading ? 'Memverifikasi...' : 'Masuk ke Sistem'}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </form>

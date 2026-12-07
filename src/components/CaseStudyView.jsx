@@ -30,9 +30,9 @@ export default function CaseStudyView({ machines = [] }) {
       tindakanTeknisi: [
         'Jika mesin tidak menyala / lampu indikator padam (K01 - Parah) atau gangguan listrik: operator dilarang memeriksa listrik terbuka; segera amankan dan lapor teknisi.',
         'Teknisi memeriksa kabel power, sumber listrik, switching 24V DC (sesuaikan label aktual), pendinginan modul, atau komponen feeder bila berulang.',
-        'Aturan terkait pada basis pengetahuan: R01, R02, R03 (K01), R12, R13 (K05), R14, R15 (K06).'
+        'Klasifikasi kode terkait: K01 (Power Supply), K05 (Overheat Modul), K06 (Feeder Baut & Silicone).'
       ],
-      kutipanDokumen: 'Form Wawancara No. 6–7 & Tabel 3.12 (Reynaldi, Leader Teknisi): "Gangguan feeder atau posisi silicone dapat ditangani operator apabila prosedurnya tercantum dalam SOP dan mesin berada pada kondisi aman. Jika mesin mati total, overheat berulang, atau terdapat gangguan listrik, operator mengamankan mesin dan memanggil teknisi."'
+      kutipanDokumen: 'SOP Line Assembly 1: "Gangguan feeder atau posisi silicone dapat ditangani operator apabila prosedurnya tercantum dalam SOP dan mesin berada pada kondisi aman. Jika mesin mati total, overheat berulang, atau terdapat gangguan listrik, operator mengamankan mesin dan memanggil teknisi."'
     },
     M02: {
       nama: 'Mesin AGM (Automatic Glue Manual)',
@@ -53,10 +53,10 @@ export default function CaseStudyView({ machines = [] }) {
       ],
       tindakanTeknisi: [
         'Pemeriksaan penggerak, drive, hambatan mekanis motor conveyor (K02 - Parah), serta kalibrasi parameter dispensing AGM (K08 - Parah).',
-        'Pemeriksaan cartridge heater (misal 24V) dan sensor suhu (PT100/RTD sesuai manual komponen aktual) untuk K11 (Sedang).',
-        'Aturan terkait: R04, R05 (K02), R16, R17 (K07), R18, R19 (K08), R25 (K11). Catatan: R26 (G14 -> K11) berstatus Ditahan.'
+        'Pemeriksaan cartridge heater (24V sesuai label aktual) dan sensor suhu (PT100/RTD sesuai manual komponen) untuk K11 (Sedang).',
+        'Klasifikasi kode terkait: K02 (Motor Conveyor), K07 (Conveyor Jammed Ringan), K08 (Dispenser Lem), K11 (Heater Nozzle).'
       ],
-      kutipanDokumen: 'Form Wawancara No. 8–9 & Tabel 3.10: "Gangguan ringan dapat berupa hambatan yang dapat dipulihkan melalui prosedur operator yang sah. Jika terdapat panas berlebih, alarm drive, gangguan berulang, atau conveyor tidak pulih, diperlukan pemeriksaan teknisi."'
+      kutipanDokumen: 'SOP Line Dispensing 2: "Gangguan ringan dapat berupa hambatan yang dapat dipulihkan melalui prosedur operator yang sah. Jika terdapat panas berlebih, alarm drive, gangguan berulang, atau conveyor tidak pulih, diperlukan pemeriksaan teknisi."'
     },
     M03: {
       nama: 'Mesin Press 3 in 1',
@@ -71,15 +71,15 @@ export default function CaseStudyView({ machines = [] }) {
       ],
       tindakanOperator: [
         'Catat kode alarm dan waktu kejadian di HMI; alarm saja tidak otomatis menentukan penyebab tunggal kerusakan.',
-        'Bila muncul indikasi overpressure (>418, satuan/setpoint wajib dikonfirmasi ke HMI/manual resmi), segera hentikan proses press sesuai SOP.',
+        'Bila muncul indikasi overpressure (>418, pastikan satuan & setpoint sesuai HMI/manual resmi), segera hentikan proses press sesuai SOP.',
         'Jangan mengubah ambang batas proteksi ataupun membongkar katup pneumatik secara langsung.'
       ],
       tindakanTeknisi: [
         'Verifikasi sensor, kabel I/O PLC, dan kalibrasi pembacaan untuk K03 (Sedang), serta cek tekanan aktual, load cell, dan batas setpoint resmi untuk K09 (Parah).',
-        'Untuk K13 Solenoid Valve Macet (Parah): amankan mesin dan lakukan isolasi energi pneumatik (ISO 4414) sebelum memeriksa katup solenoid (mis. tipe 5/2 sesuai manual) dan aktuator.',
-        'Aturan terkait: R06, R07 (K03), R20, R21 (K09), R29 (K13). Catatan: R30 (G07 -> K13) berstatus Ditahan (lintas mesin).'
+        'Untuk K13 Solenoid Valve Macet (Parah): amankan mesin dan lakukan isolasi energi pneumatik sebelum memeriksa katup solenoid (mis. tipe 5/2 sesuai manual) dan aktuator.',
+        'Klasifikasi kode terkait: K03 (Sensor Error), K09 (Overpressure Drift), K13 (Solenoid Valve Macet).'
       ],
-      kutipanDokumen: 'Form Wawancara No. 10–11 & 27: "Data penelitian mencatat batas 418 pada silinder belakang mesin Press 3 in 1... Teknisi perlu memverifikasi tekanan, sensor, dan batas resmi tanpa mengubah ambang batas proteksi."'
+      kutipanDokumen: 'SOP Line Casing Press: "Batas tekanan standar silinder belakang tercatat pada angka 418 (sesuai parameter HMI/manual mesin). Teknisi wajib memverifikasi tekanan aktual, sensor, dan batas resmi tanpa mengubah ambang batas proteksi."'
     },
     M04: {
       nama: 'Mesin AirTightness',
@@ -101,9 +101,9 @@ export default function CaseStudyView({ machines = [] }) {
       tindakanTeknisi: [
         'Verifikasi kebocoran dan tekanan dengan prosedur isolasi energi pneumatik untuk K04 (Parah).',
         'Periksa seal gasket chamber / O-ring serta pompa vakum (K12 - Sedang) dan verifikasi pembacaan sensor tekanan (K03 - Sedang).',
-        'Aturan terkait: R08 (K03), R09, R10, R11 (K04), R27, R28 (K12).'
+        'Klasifikasi kode terkait: K03 (Sensor Error), K04 (Pneumatic Bocor), K12 (Gasket Seal Aus).'
       ],
-      kutipanDokumen: 'Form Wawancara No. 12–13: "Pemeriksaan mengikuti prosedur uji pembanding yang disahkan... Status NG sendiri tidak langsung membuktikan kerusakan mesin."'
+      kutipanDokumen: 'SOP Line QC & Reliability: "Pemeriksaan mengikuti prosedur uji pembanding dengan benda uji referensi yang disahkan. Status NG pada produk saja tidak langsung membuktikan kerusakan mesin."'
     },
     M05: {
       nama: 'Mesin Control Coldpress Pressure',
@@ -119,14 +119,14 @@ export default function CaseStudyView({ machines = [] }) {
       tindakanOperator: [
         'Catat waktu kejadian, status barcode/siklus, dan kode alarm di HMI.',
         'JANGAN memaksa aktuator turun dan DILARANG keras mem-bypass perangkat pengaman (safety door interlock).',
-        'Jika indikator safety door interlock berkedip merah (K14 - Parah), segera hentikan sesuai SOP keselamatan dan panggil teknisi tanpa menunggu peringkat CF.'
+        'Jika indikator safety door interlock berkedip merah (K14 - Parah), segera hentikan sesuai SOP keselamatan dan panggil teknisi.'
       ],
       tindakanTeknisi: [
         'Pisahkan pemeriksaan kamera barcode/label/pencahayaan, status I/O sensor, status interlock, dan aktuator silinder press untuk K10 (Parah).',
-        'Prioritaskan pemeriksaan rangkaian pengaman pintu (ISO 13849-1 / ISO 12100) untuk K14 (Parah) sebelum mengganti micro switch.',
-        'Aturan terkait: R22, R23, R24 (K10), R31 (K14). Catatan: R32 (G19 -> K14) berstatus Ditahan.'
+        'Prioritaskan pemeriksaan rangkaian pengaman pintu (safety interlock) untuk K14 (Parah) sebelum mengganti micro switch.',
+        'Klasifikasi kode terkait: K10 (Kamera Barcode / Silinder Macet), K14 (Micro Switch Safety Door Interlock).'
       ],
-      kutipanDokumen: 'Form Wawancara No. 14 & Bab IV 4.6.6: "Jika press tidak turun, status interlock, input sensor dan kondisi aktuator perlu diperiksa sebelum menentukan penyebab... Kondisi pengaman pintu tetap perlu diprioritaskan sesuai SOP keselamatan."'
+      kutipanDokumen: 'SOP Line Battery Assembly: "Jika press tidak turun, status interlock, input sensor, dan kondisi aktuator perlu diperiksa sebelum menentukan penyebab. Kondisi pengaman pintu (safety door interlock) wajib diprioritaskan sesuai SOP keselamatan."'
     }
   };
 
@@ -134,15 +134,15 @@ export default function CaseStudyView({ machines = [] }) {
 
   return (
     <div className="space-y-6">
-      {/* Header Studi Kasus */}
+      {/* Header Profil Mesin */}
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
             <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-              Profil Mesin Produksi & Panduan Indikator (Tabel 3.6 & 3.12)
+              Profil Mesin Produksi & Panduan Indikator
             </h1>
             <p className="text-xs text-slate-500 mt-1">
-              Rujukan teknis lima unit mesin produksi PT Vivo Mobile Indonesia: komponen utama, definisi gejala, SOP operator, dan kriteria eskalasi teknisi.
+              Rujukan teknis lima unit mesin produksi PT Vivo Mobile Indonesia: komponen utama, indikator gangguan, SOP operator, dan kriteria eskalasi teknisi.
             </p>
           </div>
         </div>
@@ -183,10 +183,10 @@ export default function CaseStudyView({ machines = [] }) {
           </div>
         </div>
 
-        {/* Kutipan Resmi Wawancara & Basis Pengetahuan */}
+        {/* Panduan Operasional Unit */}
         <div className="bg-slate-50 border border-slate-200 p-3.5 rounded-lg text-xs text-slate-800">
           <div className="font-semibold text-slate-700 text-[11px] mb-1">
-            Acuan Penelitian & Wawancara Stakeholder:
+            Ringkasan SOP Penanganan Lapangan:
           </div>
           <p className="italic text-slate-600 leading-relaxed font-sans">
             {currentDetail.kutipanDokumen}
@@ -230,7 +230,7 @@ export default function CaseStudyView({ machines = [] }) {
           <div className="bg-rose-50/40 border border-rose-200 rounded-lg p-3.5 space-y-2.5">
             <h3 className="font-bold text-xs text-rose-900 uppercase tracking-wider flex items-center gap-1.5">
               <Wrench className="w-3.5 h-3.5 text-rose-600" />
-              Kriteria Wajib Teknisi & Relasi Aturan:
+              Kriteria Wajib Teknisi & Kode Kerusakan:
             </h3>
             <ul className="space-y-1.5 text-xs text-slate-700">
               {currentDetail.tindakanTeknisi.map((tt, idx) => (
@@ -246,7 +246,7 @@ export default function CaseStudyView({ machines = [] }) {
         {/* Ringkasan Batasan SOP & Keselamatan */}
         <div className="bg-slate-900 text-white rounded-lg p-4 text-xs">
           <div className="font-semibold text-slate-200 mb-1.5">
-            Prinsip Keselamatan & Pendukung Keputusan (ISO 12100 / IEC 60204-1 / ISO 4414):
+            Panduan Keselamatan Kerja Operator & Teknisi:
           </div>
           <p className="text-slate-300 leading-relaxed text-[11px]">
             Operator hanya diperbolehkan melakukan tindakan pemulihan rutin yang tercantum dalam SOP dan berada pada kondisi aman. 

@@ -135,14 +135,14 @@ export default function SimulasiKalibrasiView({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
           <div>
             <h2 className="text-sm font-bold text-slate-900">
-              Verifikasi Lima Kasus Simulasi (C01 – C05 Bab IV Subbab 4.6)
+              Uji Kalibrasi Lima Skenario Mesin (C01 – C05)
             </h2>
             <p className="text-xs text-slate-500">
-              Pembandingan keluaran mesin inferensi terhadap perhitungan manual penelitian (dengan bobot awal MB dan MD).
+              Verifikasi ketepatan keluaran aturan dan nilai keyakinan pada lima unit mesin produksi.
             </p>
           </div>
           <span className="text-[11px] font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded self-start">
-            {benchmarkResults.filter(b => b.pass).length} / {benchmarkResults.length} Skenario Sesuai Manual
+            {benchmarkResults.filter(b => b.pass).length} / {benchmarkResults.length} Skenario Terverifikasi
           </span>
         </div>
 
@@ -401,7 +401,7 @@ export default function SimulasiKalibrasiView({
           <div>
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <BookOpen className="w-4 h-4 text-slate-600" />
-              <span>Basis Aturan & Bobot Awal (Tabel 3.10: {rules.length} Relasi)</span>
+              <span>Basis Aturan & Pembobotan Diagnosa ({rules.length} Relasi)</span>
             </h3>
             <p className="text-xs text-slate-500">
               {activeRulesCount} aturan berstatus <strong>Aktif</strong> untuk simulasi dan {heldRulesCount} aturan berstatus <strong>Ditahan</strong> (R26, R30, R32).

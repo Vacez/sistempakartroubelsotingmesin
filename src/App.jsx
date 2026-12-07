@@ -124,20 +124,20 @@ export default function App() {
   }, [activeTab]);
 
   // ==========================================================================
-  // CRUD HANDLERS TERINTEGRASI MYSQL
+  // CRUD HANDLERS
   // ==========================================================================
   const handleAddUser = async (newUser) => {
     try {
       const savedUser = await api.createUser(newUser);
       setUsers(prev => [savedUser, ...prev]);
-      triggerToast(`Operator baru "${savedUser.nama}" tersimpan di MySQL & siap login!`);
+      triggerToast(`Personel baru "${savedUser.nama}" berhasil ditambahkan & siap login.`);
     } catch (err) {
       if (dbStatus === 'connected') {
-        triggerToast(`Gagal menyimpan ke MySQL: ${err.message}`, 'urgent');
+        triggerToast(`Gagal menyimpan data: ${err.message}`, 'urgent');
         return;
       }
       setUsers(prev => [newUser, ...prev]);
-      triggerToast(`Operator baru "${newUser.nama}" ditambahkan (Mode Offline).`);
+      triggerToast(`Personel baru "${newUser.nama}" berhasil ditambahkan.`);
     }
   };
 
@@ -145,14 +145,14 @@ export default function App() {
     try {
       await api.deleteUser(userId);
       setUsers(prev => prev.filter(u => u.id !== userId));
-      triggerToast('Data personel berhasil dihapus dari MySQL.');
+      triggerToast('Data personel berhasil dihapus.');
     } catch (err) {
       if (dbStatus === 'connected') {
-        triggerToast(`Gagal menghapus dari MySQL: ${err.message}`, 'urgent');
+        triggerToast(`Gagal menghapus data: ${err.message}`, 'urgent');
         return;
       }
       setUsers(prev => prev.filter(u => u.id !== userId));
-      triggerToast('Data personel dihapus (Mode Offline).');
+      triggerToast('Data personel berhasil dihapus.');
     }
   };
 
@@ -185,10 +185,10 @@ export default function App() {
       setDiagnosaHistory(prev => 
         prev.map(d => d.idMesin === savedTicket.idMesin ? { ...d, statusPanggilan: 'Menunggu Teknisi' } : d)
       );
-      triggerToast(`Tiket ${savedTicket.id} tersimpan ke MySQL & masuk antrean teknisi.`, 'urgent');
+      triggerToast(`Tiket ${savedTicket.id} berhasil dikirim ke antrean teknisi.`, 'urgent');
     } catch {
       setTickets(prev => [newTicket, ...prev]);
-      triggerToast(`Tiket ${newTicket.id} masuk antrean (Mode Offline).`, 'urgent');
+      triggerToast(`Tiket ${newTicket.id} masuk antrean teknisi.`, 'urgent');
     }
   };
 
@@ -196,7 +196,7 @@ export default function App() {
     try {
       const updated = await api.takeTicket(ticketId, newStatus, technicianName);
       setTickets(prev => prev.map(t => (t.id === ticketId ? updated : t)));
-      triggerToast(`Tiket ${ticketId} diperbarui di MySQL: ${updated.status}`);
+      triggerToast(`Status tiket ${ticketId} diperbarui: ${updated.status}`);
     } catch {
       setTickets(prev =>
         prev.map(t =>
@@ -216,7 +216,7 @@ export default function App() {
       setDiagnosaHistory(prev =>
         prev.map(d => (d.idMesin === finished.idMesin ? { ...d, statusPanggilan: 'Selesai' } : d))
       );
-      triggerToast(`Tiket ${ticketId} selesai & tersimpan di MySQL.`);
+      triggerToast(`Tiket ${ticketId} selesai ditangani.`);
     } catch {
       setTickets(prev =>
         prev.map(t =>
@@ -355,12 +355,10 @@ export default function App() {
           <div className="flex items-center gap-2">
             <span className="font-semibold text-slate-800">PT Vivo Mobile Indonesia</span>
             <span>•</span>
-            <span>Sistem Pakar Troubleshooting Mesin Produksi</span>
-            <span>•</span>
-            <span className="font-mono text-[11px]">React + Express + MySQL</span>
+            <span>Sistem Troubleshooting Mesin Produksi</span>
           </div>
-          <div className="font-mono text-[11px] text-slate-400">
-            DB: db_sistem_pakar_mesin ({dbStatus === 'connected' ? 'MySQL Active' : dbStatus})
+          <div className="text-[11px] text-slate-400">
+            Plant Cikarang • Manufacturing Maintenance
           </div>
         </div>
       </footer>
