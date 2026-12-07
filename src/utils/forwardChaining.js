@@ -1,67 +1,128 @@
 /**
  * Hybrid Forward Chaining & Certainty Factor Inference Engine
- * Sistem Pakar Troubleshooting Mesin Pabrik - PT Vivo Mobile Indonesia
+ * Sistem Pakar Troubleshooting Mesin Produksi - PT Vivo Mobile Indonesia
  *
- * Menggabungkan alur penalaran runut maju (Forward Chaining) untuk penelusuran fakta
- * dengan Certainty Factor (CF) untuk mengukur tingkat kepastian / keyakinan pakar.
- *
- * Rumus CF:
- * 1. CF Tunggal: CF(H, E) = CF(E) * CF(Rule), di mana CF(Rule) = MB - MD
- * 2. CF Kombinasi (Bukti Majemuk):
- *    CF_combine(CF1, CF2) = CF1 + CF2 * (1 - CF1)
- *    CF_combine(CF_old, CF_k) = CF_old + CF_k * (1 - CF_old)
+ * Alur Penalaran (Bab II 2.2.3 - 2.2.4 & Bab IV Gambar 4.55):
+ * 1. Penegasan Fakta: Ambil unit mesin dan fakta gejala dengan CF_pengguna > 0.
+ * 2. Forward Chaining: Telusuri kaidah produksi IF-THEN yang berstatus 'Aktif'
+ *    serta sesuai unit mesin (aturan 'Ditahan' seperti R26, R30, R32 tidak dipicu).
+ * 3. Certainty Factor:
+ *    - CF_aturan = MB(H, E) - MD(H, E)
+ *    - CF_kontribusi = CF_pengguna(E) * CF_aturan(H, E)
+ *    - CF_gabungan = CF_lama + CF_baru * (1 - CF_lama)  [CF_lama awal = 0]
+ * 4. Kesimpulan & Prioritas Keselamatan:
+ *    - Urutkan kandidat berdasarkan CF_akhir tertinggi.
+ *    - Tingkat kerusakan & kewenangan diambil langsung dari master kerusakan
+ *      (TIDAK ditentukan dari besarnya nilai CF).
+ *    - Kandidat dengan tingkat Parah / safety interlock tetap memicu peringatan SOP keselamatan.
  */
 
-export function runForwardChaining({ 
-  selectedGejalaIds = [], 
-  rules = [], 
-  kerusakanList = [], 
+export const SKALA_KEYAKINAN = [
+  { label: 'Pasti Ya (Definitely)', value: 1.0, shortLabel: 'Pasti Ya', kriteria: 'Gejala terlihat sangat jelas & terkonfirmasi fisik/indikator pasti' },
+  { label: 'Hampir Pasti (Almost Certain)', value: 0.8, shortLabel: 'Hampir Pasti', kriteria: 'Gejala terlihat dengan bukti kuat pada layar monitor mesin' },
+  { label: 'Kemungkinan Besar (Probably)', value: 0.6, shortLabel: 'Kem. Besar', kriteria: 'Gejala teramati namun terjadi secara berkala / intermittent' },
+  { label: 'Mungkin (Possibly)', value: 0.4, shortLabel: 'Mungkin', kriteria: 'Gejala samar-samar atau indikasi awal yang belum konsisten' },
+  { label: 'Ragu-ragu / Tidak Yakin', value: 0.2, shortLabel: 'Ragu-ragu', kriteria: 'Operator belum yakin apakah gejala benar terjadi pada unit tersebut' },
+  { label: 'Tidak (Definitely Not)', value: 0.0, shortLabel: 'Tidak', kriteria: 'Gejala dipastikan tidak terjadi sama sekali pada mesin' }
+];
+
+export function getConfidenceLabel(val) {
+  const num = Number(val);
+  const found = SKALA_KEYAKINAN.find(s => Math.abs(s.value - num) < 0.001);
+  return found ? found.label : `${(num * 100).toFixed(0)}%`;
+}
+
+export function runForwardChaining({
+  selectedGejalaIds = [],
+  rules = [],
+  kerusakanList = [],
+  gejalaList = [],
   selectedMachineId = null,
-  userConfidenceMap = {} 
+  userConfidenceMap = null
 }) {
-  const safeSelectedGejala = Array.isArray(selectedGejalaIds) ? selectedGejalaIds : [];
   const safeRules = Array.isArray(rules) ? rules : [];
   const safeKerusakanList = Array.isArray(kerusakanList) ? kerusakanList : [];
+  const safeGejalaList = Array.isArray(gejalaList) ? gejalaList : [];
 
-  if (safeSelectedGejala.length === 0) {
+  // Bangun peta keyakinan pengguna efektif (hanya CF_pengguna > 0 yang masuk working memory)
+  const effectiveConfidence = {};
+  if (userConfidenceMap && typeof userConfidenceMap === 'object' && Object.keys(userConfidenceMap).length > 0) {
+    Object.entries(userConfidenceMap).forEach(([kode, val]) => {
+      const num = Number(val);
+      if (num > 0) {
+        effectiveConfidence[kode] = Number(num.toFixed(2));
+      }
+    });
+  } else if (Array.isArray(selectedGejalaIds)) {
+    selectedGejalaIds.forEach(kode => {
+      effectiveConfidence[kode] = 1.0;
+    });
+  }
+
+  const activeSymptomCodes = Object.keys(effectiveConfidence);
+
+  if (activeSymptomCodes.length === 0) {
     return {
       success: false,
-      message: 'Belum ada gejala yang dipilih untuk proses inferensi.',
-      results: [],
-      allCandidates: [],
+      message: 'Belum ada gejala dengan nilai keyakinan > 0 yang dipilih untuk proses inferensi.',
       topDiagnosis: null,
+      allCandidates: [],
+      safetyAlerts: [],
+      ruleTrace: [],
       reasoningSteps: []
     };
   }
 
   const steps = [];
+  const factSummary = activeSymptomCodes
+    .map(kode => `${kode} (${effectiveConfidence[kode].toFixed(2)})`)
+    .join(', ');
 
-  // LANGKAH 1: Penegasan Fakta (Fact Assertion - Forward Chaining)
   steps.push({
     step: 1,
-    title: 'Penegasan Fakta Lapangan (Fact Assertion)',
+    title: 'Penegasan Fakta & Skala Keyakinan (Working Memory)',
     method: 'Forward Chaining',
-    description: `Menerima ${safeSelectedGejala.length} fakta gejala terkonfirmasi dari operator: [${safeSelectedGejala.join(', ')}]`
+    description: `Menerima ${activeSymptomCodes.length} fakta gejala dengan CF_pengguna > 0${selectedMachineId ? ` pada unit ${selectedMachineId}` : ''}: [${factSummary}].`
   });
 
-  // Map kerusakan & aturan terkait
-  const damageRuleMap = {};
+  // Lookup cepat mesin per gejala jika rule belum menyertakan kodeMesin
+  const gejalaMachineMap = {};
+  safeGejalaList.forEach(g => {
+    gejalaMachineMap[g.kode] = g.mesinId;
+  });
+
+  // Siapkan peta kandidat kerusakan
+  const damageMap = {};
   safeKerusakanList.forEach(k => {
-    damageRuleMap[k.kode] = {
+    damageMap[k.kode] = {
       kerusakan: k,
-      associatedRules: [],
-      requiredSymptoms: new Set(),
-      matchedSymptoms: new Set()
+      associatedActiveRules: [],
+      triggeredRules: []
     };
   });
 
-  // Hubungkan aturan dengan kerusakan
+  const ruleTrace = [];
+  let activeRulesEvaluatedCount = 0;
+  let heldRulesCount = 0;
+
   safeRules.forEach(rule => {
     if (!rule || !rule.kodeKerusakan) return;
 
-    if (!damageRuleMap[rule.kodeKerusakan]) {
-      // Fallback jika kodeKerusakan belum ada di list kerusakan
-      damageRuleMap[rule.kodeKerusakan] = {
+    const ruleStatus = rule.statusAturan || 'Aktif';
+    const ruleMachine = rule.kodeMesin || gejalaMachineMap[rule.kodeGejala] || null;
+
+    // Filter unit mesin bila selectedMachineId ditentukan
+    const machineMatches = !selectedMachineId || !ruleMachine || ruleMachine === selectedMachineId;
+    if (!machineMatches) return;
+
+    const mb = rule.mb != null ? Number(rule.mb) : null;
+    const md = rule.md != null ? Number(rule.md) : null;
+    const cfAturan = (mb !== null && md !== null)
+      ? Number((mb - md).toFixed(4))
+      : Number((rule.cfAturan ?? rule.bobot ?? 0.8));
+
+    if (!damageMap[rule.kodeKerusakan]) {
+      damageMap[rule.kodeKerusakan] = {
         kerusakan: {
           kode: rule.kodeKerusakan,
           nama: `Kerusakan ${rule.kodeKerusakan}`,
@@ -69,153 +130,200 @@ export function runForwardChaining({
           penangananOleh: 'Teknisi',
           solusi: 'Pemeriksaan lanjutan oleh teknisi maintenance.'
         },
-        associatedRules: [],
-        requiredSymptoms: new Set(),
-        matchedSymptoms: new Set()
+        associatedActiveRules: [],
+        triggeredRules: []
       };
     }
 
-    damageRuleMap[rule.kodeKerusakan].associatedRules.push(rule);
-    if (rule.kodeGejala) {
-      damageRuleMap[rule.kodeKerusakan].requiredSymptoms.add(rule.kodeGejala);
+    if (ruleStatus !== 'Aktif') {
+      heldRulesCount++;
+      ruleTrace.push({
+        ruleId: rule.id,
+        kodeMesin: ruleMachine || '-',
+        kodeGejala: rule.kodeGejala,
+        kodeKerusakan: rule.kodeKerusakan,
+        cfPengguna: effectiveConfidence[rule.kodeGejala] || 0,
+        mb,
+        md,
+        cfAturan,
+        statusAturan: ruleStatus,
+        terpicu: false,
+        statusLabel: 'Ditahan',
+        cfKontribusi: 0,
+        kondisi: rule.kondisi
+      });
+      return;
     }
+
+    activeRulesEvaluatedCount++;
+    damageMap[rule.kodeKerusakan].associatedActiveRules.push(rule);
+
+    const cfUser = effectiveConfidence[rule.kodeGejala] || 0;
+    const isTriggered = cfUser > 0;
+    const cfKontribusi = isTriggered ? Number((cfUser * cfAturan).toFixed(5)) : 0;
+
+    if (isTriggered) {
+      damageMap[rule.kodeKerusakan].triggeredRules.push({
+        ...rule,
+        mb,
+        md,
+        cfAturan,
+        cfUser,
+        cfKontribusi
+      });
+    }
+
+    ruleTrace.push({
+      ruleId: rule.id,
+      kodeMesin: ruleMachine || '-',
+      kodeGejala: rule.kodeGejala,
+      kodeKerusakan: rule.kodeKerusakan,
+      cfPengguna: cfUser,
+      mb,
+      md,
+      cfAturan,
+      statusAturan: 'Aktif',
+      terpicu: isTriggered,
+      statusLabel: isTriggered ? 'Terpicu (Ya)' : 'Tidak Terpicu',
+      cfKontribusi,
+      kondisi: rule.kondisi
+    });
   });
 
-  // LANGKAH 2: Evaluasi Aturan Maju (Rule Matching)
   steps.push({
     step: 2,
-    title: 'Pencocokan Kaidah IF-THEN (Rule Matching)',
+    title: 'Penelusuran Kaidah Produksi Aktif (Rule Matching)',
     method: 'Forward Chaining',
-    description: `Mengevaluasi ${safeRules.length} aturan basis pengetahuan terhadap fakta gejala yang aktif.`
+    description: `Mengevaluasi ${activeRulesEvaluatedCount} aturan berstatus Aktif${heldRulesCount > 0 ? ` (${heldRulesCount} aturan berstatus Ditahan tidak dilibatkan)` : ''} terhadap fakta gejala unit terpilih.`
   });
 
   const evaluationList = [];
 
-  Object.keys(damageRuleMap).forEach(kodeK => {
-    const item = damageRuleMap[kodeK];
-    const totalRequired = item.requiredSymptoms.size;
-    if (totalRequired === 0) return;
+  Object.keys(damageMap).forEach(kodeK => {
+    const entry = damageMap[kodeK];
+    if (entry.triggeredRules.length === 0) return;
 
-    safeSelectedGejala.forEach(gejalaKode => {
-      if (item.requiredSymptoms.has(gejalaKode)) {
-        item.matchedSymptoms.add(gejalaKode);
+    // Urutkan aturan terpicu berdasarkan ID aturan (R01, R02, dst.)
+    const orderedRules = [...entry.triggeredRules].sort((a, b) => a.id.localeCompare(b.id));
+
+    let cfCombine = 0;
+    const cfSteps = [];
+    const ruleBreakdown = [];
+
+    orderedRules.forEach((tr, idx) => {
+      const cfOld = cfCombine;
+      const cfContrib = Number((tr.cfUser * tr.cfAturan).toFixed(5));
+      cfCombine = idx === 0
+        ? cfContrib
+        : cfOld + cfContrib * (1 - cfOld);
+      const cfCombineRounded = Number(cfCombine.toFixed(5));
+
+      ruleBreakdown.push({
+        ruleId: tr.id,
+        kodeGejala: tr.kodeGejala,
+        cfUser: tr.cfUser,
+        mb: tr.mb,
+        md: tr.md,
+        cfAturan: tr.cfAturan,
+        cfKontribusi: Number(cfContrib.toFixed(4)),
+        cfGabungan: cfCombineRounded
+      });
+
+      if (idx === 0) {
+        cfSteps.push(
+          `${tr.id} (${tr.kodeGejala} → ${kodeK}): CF_kontribusi = ${tr.cfUser.toFixed(2)} × ${tr.cfAturan.toFixed(2)} = ${cfContrib.toFixed(4)} | CF_gabungan = ${cfCombineRounded.toFixed(5)}`
+        );
+      } else {
+        cfSteps.push(
+          `${tr.id} (${tr.kodeGejala} → ${kodeK}): CF_kontribusi = ${tr.cfUser.toFixed(2)} × ${tr.cfAturan.toFixed(2)} = ${cfContrib.toFixed(4)} | CF_gabungan = ${cfOld.toFixed(5)} + ${cfContrib.toFixed(4)} × (1 - ${cfOld.toFixed(5)}) = ${cfCombineRounded.toFixed(5)}`
+        );
       }
     });
 
-    const matchCount = item.matchedSymptoms.size;
-    if (matchCount > 0) {
-      // 1. Rasio kecocokan Forward Chaining
-      const fcPercentage = Math.round((matchCount / totalRequired) * 100);
+    const cfScore = Number(cfCombine.toFixed(5));
+    const cfPercentage = Number((cfCombine * 100).toFixed(2));
+    const totalActiveRequired = new Set(entry.associatedActiveRules.map(r => r.kodeGejala)).size || orderedRules.length;
+    const matchedSymptoms = Array.from(new Set(orderedRules.map(r => r.kodeGejala)));
+    const fcPercentage = Math.round((matchedSymptoms.length / totalActiveRequired) * 100);
 
-      // 2. Perhitungan Certainty Factor (CF)
-      // Ambil aturan-aturan yang antecedent-nya aktif (cocok dengan gejala terpilih)
-      const triggeredRules = item.associatedRules.filter(r => safeSelectedGejala.includes(r.kodeGejala));
+    // Tingkat kerusakan & kewenangan diambil langsung dari master kerusakan (Bab II 2.2.4.4 & 2.2.6)
+    const tingkat = entry.kerusakan.tingkat || 'Sedang';
+    const penangananOleh = entry.kerusakan.penangananOleh || 'Teknisi';
+    const butuhTeknisi =
+      tingkat === 'Parah' ||
+      tingkat === 'Sedang' ||
+      penangananOleh.toLowerCase().includes('teknisi');
 
-      let cfCombine = 0;
-      const cfCalculationSteps = [];
-
-      triggeredRules.forEach((rule, idx) => {
-        // Bobot pakar CF(Rule) = MB - MD (tersimpan di rule.bobot)
-        const cfPakar = typeof rule.bobot === 'number' ? rule.bobot : (Number(rule.bobot) || 0.8);
-        // Keyakinan user CF(E) (default 1.0 jika tidak dispesifikasi)
-        const cfUser = typeof userConfidenceMap[rule.kodeGejala] === 'number'
-          ? userConfidenceMap[rule.kodeGejala]
-          : 1.0;
-
-        // CF tunggal untuk gejala ini: CF(H, E) = CF(E) * CF(Rule)
-        const cfSymptom = Number((cfUser * cfPakar).toFixed(4));
-
-        if (idx === 0) {
-          cfCombine = cfSymptom;
-          cfCalculationSteps.push(
-            `Aturan awal [${rule.id} / ${rule.kodeGejala}]: CF₁ = CF(E) × CF(Rule) = ${cfUser.toFixed(2)} × ${cfPakar.toFixed(2)} = ${cfSymptom.toFixed(4)}`
-          );
-        } else {
-          const cfOld = cfCombine;
-          // Rumus kombinasi CF positif: CF_combine = CF_old + CF_new * (1 - CF_old)
-          cfCombine = cfOld + cfSymptom * (1 - cfOld);
-          cfCombine = Number(cfCombine.toFixed(4));
-          cfCalculationSteps.push(
-            `Kombinasi [${rule.id} / ${rule.kodeGejala}]: CF_combine = ${cfOld.toFixed(4)} + ${cfSymptom.toFixed(4)} × (1 - ${cfOld.toFixed(4)}) = ${cfCombine.toFixed(4)}`
-          );
-        }
-      });
-
-      const cfScore = cfCombine;
-      const cfPercentage = Number((cfCombine * 100).toFixed(2));
-
-      // Klasifikasi Tingkat Keparahan berdasarkan Certainty Factor & konfigurasi kerusakan
-      let tingkat = item.kerusakan.tingkat || 'Sedang';
-      if (cfPercentage >= 80) {
-        tingkat = item.kerusakan.tingkat === 'Ringan' ? 'Ringan' : 'Parah';
-      } else if (cfPercentage >= 50) {
-        tingkat = item.kerusakan.tingkat === 'Ringan' ? 'Ringan' : 'Sedang';
-      } else {
-        tingkat = 'Ringan';
-      }
-
-      // Butuh panggil teknisi jika tingkat Parah atau penangananOleh adalah Teknisi
-      const butuhTeknisi = tingkat === 'Parah' || item.kerusakan.penangananOleh === 'Teknisi';
-
-      evaluationList.push({
-        kodeKerusakan: kodeK,
-        namaKerusakan: item.kerusakan.nama,
-        solusi: item.kerusakan.solusi,
-        tindakanOperator: item.kerusakan.tindakanOperator,
-        rekomendasiTeknisi: item.kerusakan.rekomendasiTeknisi,
-        penangananOleh: item.kerusakan.penangananOleh,
-        matchCount,
-        totalRequired,
-        matchedSymptoms: Array.from(item.matchedSymptoms),
-        fcPercentage,
-        cfScore,
-        cfPercentage,
-        percentage: Math.round(cfPercentage), // Nilai utama yang ditampilkan di badge dan database
-        cfSteps: cfCalculationSteps,
-        tingkat,
-        butuhTeknisi,
-        rulesTriggered: triggeredRules
-      });
-    }
+    evaluationList.push({
+      kodeKerusakan: kodeK,
+      namaKerusakan: entry.kerusakan.nama,
+      kategori: entry.kerusakan.kategori || '-',
+      solusi: entry.kerusakan.solusi,
+      tindakanOperator: entry.kerusakan.tindakanOperator,
+      rekomendasiTeknisi: entry.kerusakan.rekomendasiTeknisi,
+      penangananOleh,
+      tingkat,
+      butuhTeknisi,
+      isSafetyCritical: kodeK === 'K14' || (entry.kerusakan.kategori || '').toLowerCase().includes('safety'),
+      matchCount: matchedSymptoms.length,
+      totalRequired: totalActiveRequired,
+      matchedSymptoms,
+      fcPercentage,
+      cfScore,
+      cfPercentage,
+      percentage: cfPercentage,
+      cfSteps,
+      ruleBreakdown,
+      rulesTriggered: orderedRules
+    });
   });
 
-  // Urutkan kandidat berdasarkan CF Score tertinggi, lalu kecocokan Forward Chaining
+  // Urutkan kandidat berdasarkan nilai CF akhir tertinggi
   evaluationList.sort((a, b) => {
-    if (b.cfScore !== a.cfScore) return b.cfScore - a.cfScore;
+    if (Math.abs(b.cfScore - a.cfScore) > 1e-6) return b.cfScore - a.cfScore;
     if (b.fcPercentage !== a.fcPercentage) return b.fcPercentage - a.fcPercentage;
     return b.matchCount - a.matchCount;
   });
 
-  // LANGKAH 3: Kalkulasi Kombinasi Certainty Factor
+  // Deteksi indikasi bahaya / safety interlock pada seluruh kandidat positif (mis. K14)
+  const safetyAlerts = evaluationList.filter(
+    c => c.isSafetyCritical || (c.tingkat === 'Parah' && c.kodeKerusakan !== evaluationList[0]?.kodeKerusakan)
+  );
+
   if (evaluationList.length > 0) {
     const top = evaluationList[0];
     steps.push({
       step: 3,
-      title: 'Kalkulasi Kombinasi Certainty Factor (CF Combine)',
+      title: 'Perhitungan Kontribusi & Kombinasi Certainty Factor',
       method: 'Certainty Factor',
-      description: `Menghitung akumulasi keyakinan untuk kandidat utama [${top.kodeKerusakan}] ${top.namaKerusakan}: ${top.cfSteps.join(' → ')}`
+      description: `Kandidat utama [${top.kodeKerusakan}] ${top.namaKerusakan}: ${top.cfSteps.join(' → ')}`
     });
 
-    // LANGKAH 4: Penarikan Kesimpulan Diagnosa
     steps.push({
       step: 4,
-      title: 'Penarikan Kesimpulan Diagnosa (Conclusion)',
+      title: 'Pemeringkatan Kandidat & Penentuan Tindakan SOP',
       method: 'Forward Chaining + CF',
-      description: `Sistem menyimpulkan kerusakan paling dominan adalah [${top.kodeKerusakan}] ${top.namaKerusakan} dengan Certainty Factor ${top.cfScore.toFixed(4)} (${top.cfPercentage}%). Kategori: ${top.tingkat}. Wewenang: ${top.penangananOleh}.`
+      description: `Ditemukan ${evaluationList.length} kandidat dengan dukungan positif. Peringkat teratas: [${top.kodeKerusakan}] ${top.namaKerusakan} (CF = ${top.cfScore.toFixed(5)} / ${top.cfPercentage.toFixed(2)}%, Tingkat: ${top.tingkat} dari master kerusakan).`
     });
   } else {
     steps.push({
       step: 3,
-      title: 'Tidak Ada Kaidah yang Terpenuhi',
+      title: 'Bukti Belum Cukup',
       method: 'Forward Chaining',
-      description: 'Gejala yang dipilih tidak memenuhi antecedent aturan kerusakan manapun dalam basis data.'
+      description: 'Tidak ada aturan aktif yang terpicu. Periksa kembali gejala yang teramati pada unit mesin.'
     });
   }
 
   return {
     success: evaluationList.length > 0,
+    message: evaluationList.length > 0
+      ? 'Inferensi selesai.'
+      : 'Bukti belum cukup; periksa kembali gejala pada unit mesin.',
     topDiagnosis: evaluationList[0] || null,
     allCandidates: evaluationList,
+    safetyAlerts,
+    ruleTrace,
+    effectiveConfidence,
     reasoningSteps: steps
   };
 }

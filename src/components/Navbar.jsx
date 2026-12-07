@@ -7,7 +7,8 @@ import {
   User,
   Users,
   Bot,
-  Sparkles
+  Sparkles,
+  Sliders
 } from 'lucide-react';
 
 export default function Navbar({ 
@@ -20,7 +21,9 @@ export default function Navbar({
   usersCount = 0,
   dbStatus = 'connecting'
 }) {
-  // Menu operasional: jika Admin, tampilkan menu "Kelola Operator"
+  // Menu operasional:
+  // - Teknisi mendapat tab "Simulasi Kalibrasi" (UC-10)
+  // - Admin mendapat tab "Kelola Operator" (UC-11)
   const navTabs = [
     { id: 'diagnosa', label: 'Diagnosa Mesin', icon: Activity },
     { 
@@ -29,6 +32,13 @@ export default function Navbar({
       icon: Wrench, 
       count: pendingTicketsCount 
     },
+    ...(currentUser?.role === 'Teknisi' ? [
+      {
+        id: 'simulasi',
+        label: 'Simulasi Kalibrasi',
+        icon: Sliders
+      }
+    ] : []),
     ...(currentUser?.role === 'Admin' ? [
       { 
         id: 'pengguna', 

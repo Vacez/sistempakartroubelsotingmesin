@@ -98,7 +98,7 @@ export default function PrintSpkModal({
 
           <div className="text-center py-0.5">
             <h3 className="font-bold text-xs uppercase underline tracking-wider">
-              LEMBAR HASIL DIAGNOSA TROUBLESHOOTING MESIN (FORWARD CHAINING)
+              SURAT PERINTAH KERJA (SPK) & HASIL DIAGNOSIS (FC + CF)
             </h3>
           </div>
 
@@ -135,15 +135,18 @@ export default function PrintSpkModal({
           {/* Inference Conclusion */}
           <div className="space-y-1">
             <div className="font-bold text-slate-800 border-b border-slate-200 pb-1">
-              II. KESIMPULAN INFERENSI FORWARD CHAINING:
+              II. KESIMPULAN INFERENSI FORWARD CHAINING & CERTAINTY FACTOR:
             </div>
             <div className="border border-slate-200 p-2.5 rounded space-y-1">
               <div className="flex justify-between items-center">
                 <span className="font-bold text-xs">[{diagnosis?.kodeKerusakan}] {diagnosis?.namaKerusakan}</span>
-                <span className="font-mono font-bold">Kecocokan: {diagnosis?.percentage}%</span>
+                <span className="font-mono font-bold">
+                  CF Akhir: {Number(diagnosis?.cfPercentage ?? diagnosis?.percentage ?? 0).toFixed(2)}%
+                  {diagnosis?.cfScore != null ? ` (${Number(diagnosis.cfScore).toFixed(5)})` : ''}
+                </span>
               </div>
               <div className="text-[11px] text-slate-600">
-                Tingkat Kerusakan: <strong className="uppercase">{diagnosis?.tingkat}</strong> (Penanganan: {diagnosis?.penangananOleh})
+                Tingkat Kerusakan (Master): <strong className="uppercase">{diagnosis?.tingkat}</strong> (Penanganan: {diagnosis?.penangananOleh})
               </div>
             </div>
           </div>

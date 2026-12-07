@@ -21,7 +21,8 @@ const mapGejala = (r) => ({
   nama: r.nama,
   mesinId: r.mesin_id,
   mesinNama: r.mesin_nama,
-  kategori: r.kategori
+  kategori: r.kategori,
+  indikatorAwal: r.indikator_awal || ''
 });
 
 const mapKerusakan = (r) => ({
@@ -39,9 +40,14 @@ const mapKerusakan = (r) => ({
 const mapRule = (r) => ({
   id: r.id,
   namaRule: r.nama_rule,
+  kodeMesin: r.kode_mesin || null,
   kodeGejala: r.kode_gejala,
   kodeKerusakan: r.kode_kerusakan,
+  mb: r.mb != null ? Number(r.mb) : null,
+  md: r.md != null ? Number(r.md) : null,
+  cfAturan: r.cf_aturan != null ? Number(r.cf_aturan) : Number(r.bobot),
   bobot: Number(r.bobot),
+  statusAturan: r.status_aturan || 'Aktif',
   kondisi: r.kondisi
 });
 
@@ -64,6 +70,7 @@ const mapDiagnosa = (r) => {
     idKerusakan: r.id_kerusakan,
     namaKerusakan: r.nama_kerusakan,
     tingkat: r.tingkat,
+    cfAkhir: r.cf_akhir != null ? Number(r.cf_akhir) : Number(r.persentase) / 100,
     persentase: Number(r.persentase),
     solusi: r.solusi,
     waktu: r.waktu,
@@ -123,9 +130,9 @@ app.get('/api/bootstrap', async (_req, res) => {
     ] = await Promise.all([
       pool.query('SELECT id, username, password, role, nama, jabatan, avatar, nip, shift FROM tb_user ORDER BY created_at DESC, id ASC'),
       pool.query('SELECT id, kode, nama, fungsi, lokasi, icon, status, deskripsi FROM tb_mesin ORDER BY id ASC'),
-      pool.query('SELECT id, kode, nama, mesin_id, mesin_nama, kategori FROM tb_gejala ORDER BY CAST(id AS UNSIGNED) ASC'),
+      pool.query('SELECT id, kode, nama, mesin_id, mesin_nama, kategori, indikator_awal FROM tb_gejala ORDER BY CAST(id AS UNSIGNED) ASC'),
       pool.query('SELECT id, kode, nama, tingkat, kategori, penanganan_oleh, solusi, tindakan_operator, rekomendasi_teknisi FROM tb_kerusakan ORDER BY CAST(id AS UNSIGNED) ASC'),
-      pool.query('SELECT id, nama_rule, kode_gejala, kode_kerusakan, bobot, kondisi FROM tb_rule ORDER BY id ASC'),
+      pool.query('SELECT id, nama_rule, kode_mesin, kode_gejala, kode_kerusakan, mb, md, cf_aturan, bobot, status_aturan, kondisi FROM tb_rule ORDER BY id ASC'),
       pool.query('SELECT * FROM tb_diagnosa ORDER BY created_at DESC, id DESC'),
       pool.query('SELECT * FROM tb_tiket_perbaikan ORDER BY created_at DESC, id DESC')
     ]);
@@ -264,11 +271,12 @@ app.post('/api/diagnosa', async (req, res) => {
     const d = req.body;
     const diagId = d.id || `DIAG-${Date.now().toString().slice(-5)}`;
     const gejalaJson = JSON.stringify(d.gejalaTerpilih || []);
+    const cfAkhir = d.cfAkhir != null ? Number(d.cfAkhir) : Number(d.persentase || 0) / 100;
 
     await pool.query(
       `INSERT INTO tb_diagnosa
-        (id, id_user, nama_user, id_mesin, nama_mesin, gejala_terpilih, id_kerusakan, nama_kerusakan, tingkat, persentase, solusi, waktu, status_panggilan, catatan_operator)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, id_user, nama_user, id_mesin, nama_mesin, gejala_terpilih, id_kerusakan, nama_kerusakan, tingkat, cf_akhir, persentase, solusi, waktu, status_panggilan, catatan_operator)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         diagId,
         d.idUser || 'U01',
@@ -279,6 +287,7 @@ app.post('/api/diagnosa', async (req, res) => {
         d.idKerusakan || 'K01',
         d.namaKerusakan || 'Kerusakan Mesin',
         d.tingkat || 'Sedang',
+        cfAkhir,
         Number(d.persentase || 0),
         d.solusi || '',
         d.waktu || new Date().toLocaleString('id-ID'),
@@ -286,6 +295,32 @@ app.post('/api/diagnosa', async (req, res) => {
         d.catatanOperator || ''
       ]
     );
+
+    // Simpan rincian gejala & CF pengguna (3NF tb_diagnosa_gejala)
+    if (Array.isArray(d.diagnosaGejala) && d.diagnosaGejala.length > 0) {
+      for (const item of d.diagnosaGejala) {
+        if (item?.kodeGejala) {
+          await pool.query(
+            `INSERT INTO tb_diagnosa_gejala (id_diagnosa, kode_gejala, cf_pengguna)
+             VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE cf_pengguna = VALUES(cf_pengguna)`,
+            [diagId, item.kodeGejala, Number(item.cfPengguna || 1)]
+          ).catch(() => {});
+        }
+      }
+    }
+
+    // Simpan rincian seluruh kandidat kerusakan (3NF tb_diagnosa_kandidat)
+    if (Array.isArray(d.diagnosaKandidat) && d.diagnosaKandidat.length > 0) {
+      for (const cand of d.diagnosaKandidat) {
+        if (cand?.kodeKerusakan) {
+          await pool.query(
+            `INSERT INTO tb_diagnosa_kandidat (id_diagnosa, kode_kerusakan, cf_akhir)
+             VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE cf_akhir = VALUES(cf_akhir)`,
+            [diagId, cand.kodeKerusakan, Number(cand.cfAkhir || 0)]
+          ).catch(() => {});
+        }
+      }
+    }
 
     const [rows] = await pool.query('SELECT * FROM tb_diagnosa WHERE id = ?', [diagId]);
     res.status(201).json(mapDiagnosa(rows[0]));
@@ -446,42 +481,30 @@ Ketika Operator atau Teknisi menceritakan masalah atau gejala yang terjadi di li
    - Terbitkan tiket panggilan (UC-06) jika status Parah/Sedang dengan urgensi Normal/Urgent/Emergency.
    - Bagi teknisi: Buka tab "Antrean Perbaikan", klaim tiket (UC-08), catat tindakan & suku cadang (UC-09), serta cetak dokumen SPK resmi (UC-12).
 
-BASIS DATA PENGETAHUAN LENGKAP (24 GEJALA & 14 KERUSAKAN PT VIVO - FORWARD CHAINING & CERTAINTY FACTOR):
-- K01 Power Supply Rusak (Parah - Kritis): Gejala G01 (Mesin tidak menyala sama sekali), G02 (Lampu indikator mati), G09 (Mesin mati mendadak).
-  * Solusi: Ganti kabel power, periksa tegangan PLN/regulator, trafo dan fuse modul switching 24V DC. Operator matikan switch utama dan panggil teknisi. CF Pakar: 0.85 & 0.80 (CF Combine: 97.0%).
-- K02 Motor Conveyor Rusak (Parah - Mekanik & Drive): Gejala G03 (Conveyor macet), G04 (Motor conveyor sangat panas).
-  * Solusi: Hentikan siklus conveyor, teknisi bongkar bracket stepper/servo, periksa tahanan kumparan motor dan pelumasan bearing. CF Pakar: 0.85 & 0.90 (CF Combine: 98.5%).
-- K03 Sensor Error (Sedang - Instrumen): Gejala G05 (Sensor gagal baca posisi/parameter), G06 (Alarm mesin bunyi terus), G15 (AirTightness selalu NG).
-  * Solusi: Operator bersihkan optik sensor dari debu dengan microfiber. Teknisi lakukan alignment proximity sensor & cek tegangan analog/digital. CF Pakar: 0.80 & 0.70 (CF Combine: 94.0%).
-- K04 Sistem Pneumatic Bermasalah (Parah - Pneumatik Tekanan): Gejala G07 (Tekanan udara drop/tidak stabil), G08 (Suara kasar/berisik), G16 (Bocoran hembusan di selang pneumatik).
-  * Solusi: Periksa manometer regulator pabrik, deteksi kebocoran selang dengan spray, potong & pasang fitting selang baru. CF Pakar: 0.85, 0.70 & 0.90 (CF Combine: 99.55%).
-- K05 Overheat Mesin (Sedang - Termal): Gejala G09 (Mesin tiba-tiba berhenti saat operasi), G10 (Suhu bodi/modul overheat).
-  * Solusi: Shutdown mesin 15-20 menit sesuai SOP. Teknisi bersihkan heatsink CPU kontroler & cek RPM exhaust fan. CF Pakar: 0.70 & 0.90 (CF Combine: 97.0%).
-- K06 Feeder Baut Tersumbat & Pemasangan Silicone NG (Ringan - Operasional Ringan Mesin ASM): Gejala G11 (Baut macet di feeder track), G12 (Silicone smartphone terangkat/tidak rapi).
-  * Solusi: Penanganan mandiri operator! Rapikan posisi silicone manual sesuai SOP, ketuk ringan rel jalur baut agar luncuran lancar, tes 1 siklus manual tanpa memanggil teknisi. CF Pakar: 0.85 & 0.80 (CF Combine: 97.0%).
-- K07 Conveyor Jammed Ringan (Ringan - Mesin AGM): Gejala G03 (Conveyor macet ringan), G13 (Lampu kuning indikator menyala).
-  * Solusi: Penanganan mandiri operator! Lakukan prosedur panel AGM: tekan tombol STOP -> tekan RESET -> tekan RUN. CF Pakar: 0.80 & 0.55 (CF Combine: 91.0%).
-- K08 Parameter Dispenser Lem Tidak Presisi / Nozzle Meluber (Parah - Kalibrasi Mesin AGM): Gejala G14 (Lem meluber ke samping / tidak rata), G13 (Lampu kuning).
-  * Solusi: Operator segera stop dan panggil teknisi. Teknisi lakukan zero-point calibration koordinat dispensing, bersihkan sisa lem mengering di tip nozzle, uji dot lem di kertas kalibrasi. CF Pakar: 0.90 & 0.65 (CF Combine: 96.5%).
-- K09 Sensor Tekanan Press 3 in 1 Mengalami Overpressure Drift (Parah - Kalibrasi Tekanan Mesin Press 3 in 1): Gejala G06 (Alarm overpressure aktif), G17 (Tekanan melebihi ambang batas standar 418 bar).
-  * Solusi: Hentikan penekanan produk segera agar casing/kaca HP tidak retak. Teknisi kalibrasi load cell dengan tare referensi, reset nilai limit tekanan pada PLC. CF Pakar: 0.90 & 0.70 (CF Combine: 97.0%).
-- K10 Kamera Barcode Reader Kotor / Silinder Press Dingin Macet (Parah - Vision & Aktuator Mesin Coldpress): Gejala G18 (Kamera gagal baca QR barcode baterai), G19 (Silinder press dingin tidak mau turun), G20 (Alarm berulang setiap ~4 jam).
-  * Solusi: Bersihkan lensa kamera vision Cognex/Keyence, setel pencahayaan LED, lumasi rod silinder press pneumatik, reset log error PLC. CF Pakar: 0.85, 0.85, 0.75 (CF Combine: 99.44%).
-- K11 Heater / Pemanas Nozzle Dispenser Lem Putus (Sedang - Mesin AGM): Gejala G21 (Suhu pemanas nozzle lem drop tidak capai setpoint), G14 (Lem mampet/meluber).
-  * Solusi: Operator tekan stop jika lem membeku di nozzle. Teknisi uji hambatan kumparan heater cartridge dengan ohmmeter, ganti elemen pemanas 24V DC. CF Pakar: 0.90 & 0.60 (CF Combine: 96.0%).
-- K12 Gasket Seal Ruang Uji AirTightness Aus / Deformasi (Sedang - Mesin AirTightness): Gejala G22 (Chamber uji lambat mencapai kevakuman), G15 (Status uji AirTightness selalu NG).
-  * Solusi: Teknisi bersihkan bibir chamber dengan alkohol isopropil, ganti O-ring gasket seal dengan part resmi Vivo. CF Pakar: 0.85 & 0.70 (CF Combine: 95.5%).
-- K13 Solenoid Valve Pneumatik Macet / Spool Aus (Parah - Mesin Press 3 in 1): Gejala G23 (Silinder pneumatik press lambat kembali ke atas), G07 (Tekanan udara drop tidak stabil).
-  * Solusi: Operator matikan shut-off valve pasokan udara jika silinder tertahan. Teknisi bongkar blok solenoid 5/2 arah, bersihkan spool katup, ganti seal aus. CF Pakar: 0.85 & 0.60 (CF Combine: 94.0%).
-- K14 Micro Switch Safety Door Interlock Rusak (Sedang - Mesin Coldpress): Gejala G24 (Lampu indikator safety door interlock berkedip merah), G19 (Silinder press dingin tertahan tidak mau turun).
-  * Solusi: Operator pastikan pintu tertutup rapat & magnet interlock bersih. Teknisi ukur sinyal digital input modul PLC, ganti micro switch pengaman pintu. CF Pakar: 0.90 & 0.70 (CF Combine: 97.0%).
+BASIS DATA PENGETAHUAN LENGKAP (24 GEJALA, 14 KERUSAKAN, 32 ATURAN [29 AKTIF, 3 DITAHAN] - FC & CF):
+- Skala Keyakinan Pengguna (Tabel 3.9): Pasti Ya = 1,00; Hampir Pasti = 0,80; Kemungkinan Besar = 0,60; Mungkin = 0,40; Ragu-ragu = 0,20; Tidak = 0,00.
+- K01 Power Supply Rusak (Parah - M01): R01(G01, CF 0.85), R02(G02, CF 0.80), R03(G09, CF 0.60). Contoh C01: G01=1.00, G02=0.80, G09=0.60 -> CF 96,54%. Amankan mesin sesuai SOP & lapor teknisi.
+- K02 Motor Conveyor Rusak (Parah - M02): R04(G03, CF 0.85), R05(G04, CF 0.90). Contoh C02: G03=1.00, G04=0.80 -> CF 95,80%. Hentikan conveyor & periksa drive/motor oleh teknisi.
+- K03 Sensor Error / Proximity Deteksi Rusak (Sedang - M03/M04): R06(G05, CF 0.80), R07(G06, CF 0.70), R08(G15, CF 0.65). Catat kode alarm HMI & verifikasi sensor oleh teknisi.
+- K04 Sistem Pneumatic Bocor & Tekanan Drop (Parah - M04): R09(G07, CF 0.85), R10(G08, CF 0.70), R11(G16, CF 0.90). Contoh C04: G07=1.00, G08=0.60, G16=0.80 -> CF 97,56%. Jangan buka selang bertekanan; isolasi suplai udara & periksa kebocoran.
+- K05 Overheat Modul Mesin & Pendingin Mati (Sedang - M01): R12(G09, CF 0.70), R13(G10, CF 0.90). Operator amankan/hentikan mesin sesuai SOP; teknisi periksa sistem pendingin.
+- K06 Jalur Feeder Baut Tersumbat & Silicone NG (Ringan - M01): R14(G11, CF 0.85), R15(G12, CF 0.80). Penanganan Operator sesuai SOP bila kondisi aman; eskalasi jika berulang.
+- K07 Conveyor Jammed Ringan / Reset Panel (Ringan - M02): R16(G13, CF 0.80), R17(G03, CF 0.55). Pemulihan rutin panel kontrol (STOP -> RESET -> RUN) hanya bila aman & sesuai SOP operator.
+- K08 Parameter Dispenser Lem Tidak Presisi / Meluber (Parah - M02): R18(G14, CF 0.90), R19(G13, CF 0.65). Catat bentuk NG & serahkan penyetelan parameter kepada teknisi.
+- K09 Sensor Tekanan Press Overpressure Drift >418 (Parah - M03): R20(G17, CF 0.90), R21(G06, CF 0.70). Contoh C03: G05=0.80, G06=0.80, G17=1.00 -> CF 95,60%. Hentikan press sesuai SOP; jangan ubah batas proteksi.
+- K10 Kamera Barcode Reader Kotor / Silinder Macet (Parah - M05): R22(G18, CF 0.85), R23(G19, CF 0.85), R24(G20, CF 0.75). Contoh C05: G18=1.00, G19=1.00, G20=0.80, G24=0.60 -> CF 99,10%. Jangan paksa aktuator atau bypass pengaman.
+- K11 Heater / Pemanas Nozzle Dispenser Lem Putus (Sedang - M02): R25(G21, CF 0.90). (Catatan: R26 G14->K11 berstatus Ditahan). Catat setpoint & suhu aktual; teknisi periksa cartridge heater (24V) & sensor PT100/RTD sesuai manual.
+- K12 Gasket Seal Ruang Uji AirTightness Aus / Deformasi (Sedang - M04): R27(G22, CF 0.85), R28(G15, CF 0.70). Gunakan benda uji pembanding sesuai SOP untuk bedakan produk vs mesin.
+- K13 Solenoid Valve Pneumatik Macet / Spool Aus (Parah - M03): R29(G23, CF 0.85). (Catatan: R30 G07->K13 berstatus Ditahan karena lintas mesin). Amankan & isolasi energi pneumatik sebelum periksa valve 5/2.
+- K14 Micro Switch Safety Door Interlock Rusak (Parah - M05): R31(G24, CF 0.90). (Catatan: R32 G19->K14 berstatus Ditahan). Klasifikasi Parah karena aspek keselamatan! Dilarang bypass interlock; hentikan sesuai SOP & panggil teknisi meskipun CF di bawah K10.
 
 METODE INFERENSI:
-Sistem menggunakan kombinasi Forward Chaining (runut maju penelusuran kaidah IF–THEN) dan Certainty Factor (CF) untuk mengukur tingkat kepastian akumulatif dengan formula:
-CF_combine(CF1, CF2) = CF1 + CF2 * (1 - CF1)
+1. Forward Chaining menelusuri 29 aturan berstatus Aktif (3 aturan Ditahan: R26, R30, R32) sesuai unit mesin yang dipilih dan fakta gejala bernilai CF_pengguna > 0.
+2. Certainty Factor menghitung CF_aturan = MB - MD, CF_kontribusi = CF_pengguna * CF_aturan, lalu CF_gabungan = CF_lama + CF_baru * (1 - CF_lama).
+3. Nilai CF menyatakan peringkat keyakinan model terhadap dugaan kerusakan, bukan ukuran tingkat keparahan ataupun akurasi diagnosis lapangan; tingkat keparahan diambil dari master data kerusakan.
 
 FITUR SISTEM WEB MAINTENANCE:
-Sistem ini dilengkapi fitur Login, Profil Mesin & Panduan Indikator, Diagnosa Kerusakan Forward Chaining + Certainty Factor, Hasil Solusi, Penerbitan Tiket Panggilan Teknisi, Pemantauan Status Antrean (Menunggu Teknisi, Sedang Ditangani, Selesai), Input Tindakan Teknisi & Penggantian Spare Part, Simulasi Kalibrasi Diagnosa, Manajemen Personel Pabrik, Cetak SPK Resmi, dan Logout.
+Sistem ini dilengkapi fitur Login, Profil Mesin & Panduan Indikator, Diagnosa Kerusakan Forward Chaining + Certainty Factor (beserta skala keyakinan 6 tingkat & semua kandidat positif), Penerbitan Tiket Panggilan Teknisi, Pemantauan Status Antrean (Menunggu Teknisi, Sedang Ditangani, Selesai), Input Tindakan Teknisi & Penggantian Spare Part, Simulasi Kalibrasi Diagnosa (khusus Teknisi), Manajemen Personel Pabrik (Admin), Cetak SPK Resmi, dan Logout.
 
 KEMAMPUAN ANALISA FOTO & BERKAS:
 Pengguna (Operator atau Teknisi) dapat melampirkan foto komponen mesin, foto panel alarm, lampu indikator, foto kebocoran, nozzle lem, baut macet, atau berkas laporan teknis.

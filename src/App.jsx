@@ -4,6 +4,7 @@ import DiagnosaView from './components/DiagnosaView';
 import TiketPerbaikanView from './components/TiketPerbaikanView';
 import CaseStudyView from './components/CaseStudyView';
 import UserManagementView from './components/UserManagementView';
+import SimulasiKalibrasiView from './components/SimulasiKalibrasiView';
 import CallTechnicianModal from './components/CallTechnicianModal';
 import PrintSpkModal from './components/PrintSpkModal';
 import LoginModal from './components/LoginModal';
@@ -65,7 +66,7 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState(() => {
     const saved = localStorage.getItem('expert_mech_tab');
-    if (saved === 'tiket' || saved === 'studi-kasus' || saved === 'pengguna') return saved;
+    if (saved === 'tiket' || saved === 'studi-kasus' || saved === 'pengguna' || saved === 'simulasi') return saved;
     return 'diagnosa';
   });
 
@@ -333,6 +334,16 @@ export default function App() {
           />
         )}
 
+        {activeTab === 'simulasi' && currentUser?.role === 'Teknisi' && (
+          <SimulasiKalibrasiView
+            machines={machines}
+            gejalaList={gejalaList}
+            kerusakanList={kerusakanList}
+            rules={rules}
+            currentUser={currentUser}
+          />
+        )}
+
         {activeTab === 'studi-kasus' && (
           <CaseStudyView machines={machines} />
         )}
@@ -380,6 +391,9 @@ export default function App() {
           setCurrentUser(user);
           setIsLoginModalOpen(false);
           if (user.role !== 'Admin' && activeTab === 'pengguna') {
+            setActiveTab('diagnosa');
+          }
+          if (user.role !== 'Teknisi' && activeTab === 'simulasi') {
             setActiveTab('diagnosa');
           }
           triggerToast(`Berhasil masuk sebagai ${user.nama} (${user.role})`);

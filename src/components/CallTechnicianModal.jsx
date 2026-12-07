@@ -11,11 +11,12 @@ export default function CallTechnicianModal({
   if (!isOpen || !ticketData) return null;
 
   const { machine, diagnosis, selectedGejala } = ticketData;
+  const cfPercent = Number(diagnosis?.cfPercentage ?? diagnosis?.percentage ?? 100).toFixed(2);
 
   const [form, setForm] = useState({
     lokasi: machine?.lokasi || 'Line Assembly 1 - PT Vivo Mobile Indonesia',
     urgensi: diagnosis?.tingkat === 'Parah' ? 'Urgent' : 'Normal',
-    catatan: `Unit ${machine?.nama} terdeteksi ${diagnosis?.namaKerusakan}. Menunggu tindakan teknisi.`
+    catatan: `Unit ${machine?.nama} terdeteksi ${diagnosis?.namaKerusakan} (CF: ${cfPercent}%). Menunggu tindakan teknisi.`
   });
 
   const handleSubmit = (e) => {
@@ -32,7 +33,7 @@ export default function CallTechnicianModal({
       lokasi: form.lokasi,
       kerusakan: diagnosis?.namaKerusakan || 'Kerusakan Mesin',
       tingkat: diagnosis?.tingkat || 'Parah',
-      persentase: diagnosis?.percentage || 100,
+      persentase: Number(cfPercent),
       catatanOperator: form.catatan,
       urgensi: form.urgensi,
       waktuPanggilan: new Date().toLocaleString('id-ID'),
